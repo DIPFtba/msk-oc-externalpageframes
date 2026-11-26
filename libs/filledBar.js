@@ -172,6 +172,10 @@ export class filledBar {
 				id: this.logObjectId,
 				toValue: this.markedValue,
 			});
+			registerLog( 'set', 'Der markierte Wert des Balkens wurde gesetzt', {
+				id: 'ID des Balkens',
+				toValue: 'Neuer markierter Wert',
+			});
 			this.base.sendChangeState( this );
 		}
 	}

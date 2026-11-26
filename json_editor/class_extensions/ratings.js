@@ -65,6 +65,10 @@ export class ratingsFromSchema  {
 								el.addEventListener('click', () => {
 									this.ratingVals[def.name] = val;
 									base.postLog('rating', { dim: def.name, val: val });
+									registerLog( 'rating', 'Eine Bewertung wurde ausgewählt', {
+										dim: 'Name der Bewertungsdimension',
+										val: 'Gewählter Bewertungswert [1..5]',
+									});
 									this.displayRatings();
 								});
 							}
@@ -107,6 +111,7 @@ export class ratingsFromSchema  {
 					this.ratingVals[dim] = null;
 				});
 				base.postLog('ratingsDeleted', {});
+				registerLog( 'ratingsDeleted', 'Alle Bewertungen wurden gelöscht' );
 				this.displayRatings();
 			});
 		}
@@ -114,6 +119,7 @@ export class ratingsFromSchema  {
 		if ( this.linkSubmit ) {
 			this.linkSubmit.addEventListener('click', () => {
 				base.fsm?.triggerEvent('EV_NEXT');
+				registerEvent( 'EV_NEXT', 'Der Weiter-Button wurde angeklickt' );
 			});
 		}
 

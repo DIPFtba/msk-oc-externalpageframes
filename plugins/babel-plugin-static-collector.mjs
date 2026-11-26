@@ -1,12 +1,23 @@
 import path from 'node:path';
 
 /**
- * Sammelt registerLog / registerEvent / registerMessage / registerChildModule
- * zur Build-Zeit, entfernt die Aufrufe und hängt (nur wenn enabled !== false)
- * die Daten an die umgebende Klasse (static get __docs) bzw. das Modul
- * (export const __moduleDocs).
+ * Sammelt registerLog / registerEvent / registerMessage / registerChildModule /
+ * unregisterChildModule zur Build-Zeit, entfernt die Aufrufe und hängt (nur wenn
+ * enabled !== false) die Daten an die umgebende Klasse (static get __docs) bzw.
+ * das Modul (export const __moduleDocs).
  *
- * Optionen: { enabled: boolean (default true), debug: boolean }
+ * registerChildModule(Modul, { logs: [...], events: [...], messages: [...] })
+ *   Das optionale 2. Argument listet Namen von Logs/Events/Messages des
+ *   Kindmoduls, die NICHT übernommen werden sollen. Abgelegt als
+ *   { module, exclude } im children-Array.
+ *
+ * unregisterChildModule({ logs: [...], events: [...], messages: [...] })
+ *   Nur innerhalb einer Klasse mit "extends" erlaubt. Die genannten Namen aus
+ *   geerbten Klassen (Superklassen) werden nicht übernommen. Abgelegt als
+ *   excludeInherited im __docs der Klasse. Angewendet wird das zur Laufzeit
+ *   vom Konsumenten.
+ *
+ * Optionen: { enabled: boolean (default true), debug: boolean, debugFile: string }
  */
 
 const MARKERS = {
@@ -15,8 +26,10 @@ const MARKERS = {
   registerMessage: 'messages',
 };
 const CHILD = 'registerChildModule';
+const UNREGISTER = 'unregisterChildModule';
+const EXCLUDE_KEYS = Object.values(MARKERS);
 
-const isMarker = (name) => Object.hasOwn(MARKERS, name) || name === CHILD;
+const isMarker = (name) => Object.hasOwn(MARKERS, name) || name === CHILD || name === UNREGISTER;
 const emptyBucket = () => ({ logs: [], events: [], messages: [] });
 const hasEntries = (b) => b.logs.length + b.events.length + b.messages.length > 0;
 
@@ -66,6 +79,23 @@ export default function staticCollectorPlugin({ types: t }) {
     return '(module)';
   }
 
+  // { name, exclude? } -> { module: Bezeichner, exclude?: {...} }
+  function childNode(child) {
+    const props = [t.objectProperty(t.identifier('module'), t.identifier(child.name))];
+    if (child.exclude) {
+      props.push(t.objectProperty(t.identifier('exclude'), t.valueToNode(child.exclude)));
+    }
+    return t.objectExpression(props);
+  }
+
+  // Fügt Ausschlüsse (ohne Duplikate) in ein Ziel-Objekt { logs?, events?, messages? } ein
+  function mergeExclude(target, exclude) {
+    for (const key of EXCLUDE_KEYS) {
+      if (!exclude[key]) continue;
+      target[key] = [...new Set([...(target[key] ?? []), ...exclude[key]])];
+    }
+  }
+
   return {
     name: 'static-collector',
     visitor: {
@@ -84,10 +114,46 @@ export default function staticCollectorPlugin({ types: t }) {
         log(`Verarbeite ${file} (enabled=${enabled})`);
 
         const moduleDocs = { own: emptyBucket(), children: [] };
-        const classDocs = new Map(); // class node -> { cls, name, own, children }
+        // class node -> { cls, name, own, children, excludeInherited }
+        const classDocs = new Map();
 
         const warn = (p, msg) =>
           console.warn(`[static-collector] ${file}:${p.node.loc?.start.line ?? '?'} ${msg}`);
+
+        // Liest und validiert ein Ausschluss-Objekt { logs?, events?, messages? }
+        // (2. Argument von registerChildModule bzw. 1. Argument von unregisterChildModule).
+        // Rückgabe: { logs?, events?, messages? } (nur nicht-leere Listen) oder null
+        function parseExclude(p, argPath, fnName, argLabel) {
+          if (!argPath) return null;
+          const r = argPath.evaluate();
+          if (
+            !r.confident ||
+            r.value === null ||
+            typeof r.value !== 'object' ||
+            Array.isArray(r.value)
+          ) {
+            warn(p, `${argLabel} von ${fnName} muss ein statisches Objekt sein – ignoriert.`);
+            return null;
+          }
+
+          const exclude = {};
+          for (const [key, value] of Object.entries(r.value)) {
+            if (!EXCLUDE_KEYS.includes(key)) {
+              warn(
+                p,
+                `Unbekannter Schlüssel '${key}' in den Ausschlüssen von ${fnName} ` +
+                  `(erlaubt: ${EXCLUDE_KEYS.join(', ')}) – ignoriert.`
+              );
+              continue;
+            }
+            if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
+              warn(p, `'${key}' muss ein Array aus Strings sein – ignoriert.`);
+              continue;
+            }
+            if (value.length > 0) exclude[key] = value;
+          }
+          return Object.keys(exclude).length > 0 ? exclude : null;
+        }
 
         programPath.traverse({
           // Imports der Marker-Funktionen entfernen (sie existieren im Build nicht mehr)
@@ -106,10 +172,10 @@ export default function staticCollectorPlugin({ types: t }) {
 
             if (!isMarker(callee.name)) {
               // Hinweis auf Tippfehler / Umbenennungen (z. B. registerChildMOdule, registerLog$1)
-              if (/^register/i.test(callee.name)) {
+              if (/^(un)?register/i.test(callee.name)) {
                 log(
                   `  Zeile ${line}: '${callee.name}()' wird NICHT erkannt ` +
-                    `(erwartet: ${[...Object.keys(MARKERS), CHILD].join(', ')})`
+                    `(erwartet: ${[...Object.keys(MARKERS), CHILD, UNREGISTER].join(', ')})`
                 );
               }
               return;
@@ -132,24 +198,57 @@ export default function staticCollectorPlugin({ types: t }) {
                 name: classNameOf(cls),
                 own: emptyBucket(),
                 children: [],
+                excludeInherited: {},
               });
             }
             target = classDocs.get(cls.node);
           }
 
+          // --- Geerbte Daten ausschließen ---
+          if (calleeName === UNREGISTER) {
+            if (!cls) {
+              warn(p, 'unregisterChildModule ist nur innerhalb einer Klasse erlaubt – ignoriert.');
+              return;
+            }
+            if (!cls.node.superClass) {
+              warn(
+                p,
+                `unregisterChildModule in Klasse '${classNameOf(cls)}' ohne 'extends' – ignoriert.`
+              );
+              return;
+            }
+            const [excludeArg] = p.get('arguments');
+            if (!excludeArg) {
+              warn(p, 'unregisterChildModule erwartet ein Objekt { logs, events, messages } – ignoriert.');
+              return;
+            }
+            const exclude = parseExclude(p, excludeArg, UNREGISTER, 'Das Argument');
+            if (exclude) {
+              mergeExclude(target.excludeInherited, exclude);
+              log(
+                `    -> geerbte Daten ausgeschlossen bei Klasse ${classNameOf(cls)}: ` +
+                  JSON.stringify(exclude)
+              );
+            }
+            return;
+          }
+
           // --- Kind-Modul ---
           if (calleeName === CHILD) {
-            const arg = p.node.arguments[0];
+            const [moduleArg, excludeArg] = p.get('arguments');
+            const arg = moduleArg?.node;
             const scope = cls ? cls.scope : programPath.scope;
             if (!t.isIdentifier(arg)) {
               warn(p, 'registerChildModule erwartet einen Bezeichner – ignoriert.');
             } else if (!scope.hasBinding(arg.name)) {
               warn(p, `'${arg.name}' ist im Geltungsbereich nicht erreichbar – ignoriert.`);
             } else {
-              target.children.push(arg.name);
+              const exclude = parseExclude(p, excludeArg, CHILD, 'Das zweite Argument');
+              target.children.push(exclude ? { name: arg.name, exclude } : { name: arg.name });
               log(
                 `    -> Kind '${arg.name}' eingetragen bei ` +
-                  `${cls ? `Klasse ${classNameOf(cls)}` : 'Modul'}`
+                  `${cls ? `Klasse ${classNameOf(cls)}` : 'Modul'}` +
+                  (exclude ? ` (exclude: ${JSON.stringify(exclude)})` : '')
               );
             }
             return;
@@ -159,7 +258,10 @@ export default function staticCollectorPlugin({ types: t }) {
           const [nameArg, descrArg, paramsArg] = p.get('arguments');
           const nameEval = nameArg?.evaluate();
           if (!nameEval?.confident) {
-            warn(p, `Erstes Argument (name) von ${calleeName} nicht statisch auswertbar – ignoriert.`);
+            warn(
+              p,
+              `Erstes Argument (name) von ${calleeName} nicht statisch auswertbar – ignoriert.`
+            );
             return;
           }
 
@@ -173,7 +275,8 @@ export default function staticCollectorPlugin({ types: t }) {
             if (!argPath) continue;
             const r = argPath.evaluate();
             if (r.confident) entry[field] = r.value;
-            else warn(p, `Argument '${field}' von ${calleeName} nicht statisch auswertbar – ignoriert.`);
+            else
+              warn(p, `Argument '${field}' von ${calleeName} nicht statisch auswertbar – ignoriert.`);
           }
           target.own[MARKERS[calleeName]].push(entry);
 
@@ -187,26 +290,27 @@ export default function staticCollectorPlugin({ types: t }) {
 
         if (!enabled) return;
 
-        // Klassen: static get __docs() { return { name, own, children } }
-        for (const { cls, name, own, children } of classDocs.values()) {
-          if (!hasEntries(own) && children.length === 0) continue;
+        // Klassen: static get __docs() { return { name, own, children, excludeInherited? } }
+        for (const { cls, name, own, children, excludeInherited } of classDocs.values()) {
+          const hasExcludeInherited = Object.keys(excludeInherited).length > 0;
+          if (!hasEntries(own) && children.length === 0 && !hasExcludeInherited) continue;
+
+          const props = [
+            t.objectProperty(t.identifier('name'), t.stringLiteral(name)),
+            t.objectProperty(t.identifier('own'), t.valueToNode(own)),
+            t.objectProperty(t.identifier('children'), t.arrayExpression(children.map(childNode))),
+          ];
+          if (hasExcludeInherited) {
+            props.push(
+              t.objectProperty(t.identifier('excludeInherited'), t.valueToNode(excludeInherited))
+            );
+          }
 
           const getter = t.classMethod(
             'get',
             t.identifier('__docs'),
             [],
-            t.blockStatement([
-              t.returnStatement(
-                t.objectExpression([
-                  t.objectProperty(t.identifier('name'), t.stringLiteral(name)),
-                  t.objectProperty(t.identifier('own'), t.valueToNode(own)),
-                  t.objectProperty(
-                    t.identifier('children'),
-                    t.arrayExpression(children.map((n) => t.identifier(n)))
-                  ),
-                ])
-              ),
-            ]),
+            t.blockStatement([t.returnStatement(t.objectExpression(props))]),
             false, // computed
             true // static
           );
@@ -228,9 +332,7 @@ export default function staticCollectorPlugin({ types: t }) {
                     t.identifier('children'),
                     [],
                     t.blockStatement([
-                      t.returnStatement(
-                        t.arrayExpression(moduleDocs.children.map((n) => t.identifier(n)))
-                      ),
+                      t.returnStatement(t.arrayExpression(moduleDocs.children.map(childNode))),
                     ])
                   ),
                 ])

@@ -10,6 +10,41 @@ export class freePaintRecogFromSchema extends freePaintMultFromSchema {
 
 	constructor ( base, opts = {} ) {
 
+		// Einige Logs haben in diesem Modul (durch corr4log()) ein anderes Format
+		// für die p: (Linien)-Daten. Deswegen werden die entsprechenden Logs nicht
+		// aus dem SubModul übernommen und statt dessen hier neu definiert
+		unregisterChildModule( { logs:['line','undoClearAll','undo','redo'] } );
+		registerLog( 'line',
+			'Ein Pinselstrich wurde gezeichnet', {
+				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
+				c: "HTML-Farbcode des Strichs (optional, default 'black')",
+				w: 'Breite des Strichs (optional, default 1)',
+				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
+		});
+		registerLog( 'undoClearAll',
+			'Das Löschen aller Linien wurde rückgängig gemacht', [{
+				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
+				c: 'Farbe (optional, default "black")',
+				w: 'Breite (optional, default 1)',
+				a: 'Radierer: sub (optional, default "add")'
+			}, "(Daten der zweiten Linie wie oben als {})" ]
+		);
+		registerLog( 'undo',
+			'Der letzte Pinselstrich wurde rückgängig gemacht', {
+				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
+				c: "HTML-Farbcode des Strichs (optional, default 'black')",
+				w: 'Breite des Strichs (optional, default 1)',
+				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
+		});
+		registerLog( 'redo',
+			'Der letzte rückgängig gemachte Pinselstrich wurde wiederhergestellt', {
+				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
+				c: "HTML-Farbcode des Strichs (optional, default 'black')",
+				w: 'Breite des Strichs (optional, default 1)',
+				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
+		});
+
+
 		base.regSendInitDone();
 		registerChildModule( baseInits );
 		base.incInitCnt();
@@ -26,14 +61,11 @@ export class freePaintRecogFromSchema extends freePaintMultFromSchema {
 			if ( cmd === "SetMyScriptKeys" ) {
 				this.myScriptApi.setMyScriptKeys( ak, hk );
 			}
-/// #if __EDITOR
-			else if ( cmd === '__DESCRIBE_CALLBACK_PARAMS__' ) {
-				return [
-					[ 'SetMyScriptKeys', `Setzt MyScript Keys`, 'ak (String), hk (String)' ],
-				];
-			}
-/// #endif
 		});
+		registerMessage( 'SetMyScriptKeys',
+			'Setzt MyScript Keys',
+			[ 'ak (String)', 'hk (String)' ],
+		);
 
 		base.decInitCnt();
 	}
@@ -139,9 +171,11 @@ export class freePaintRecogFromSchema extends freePaintMultFromSchema {
 			this.base.sendChangeState( this );	// init & send changeState & score
 
 			this.base.fsm.triggerEvent( 'EV_NewRecog' );
+			registerEvent( 'EV_NewRecog', 'Ein Erkennungsergebnis wurde aktualisiert' );
 			if ( this.dataSettings.variablePrefix ) {
 				this.base.fsm.triggerEvent( 'EV_NewRecog_' + this.dataSettings.variablePrefix );
 			}
+			registerEvent( 'EV_NewRecog_<pref>', 'Ein Erkennungsergebnis wurde aktualisiert' );
 		}
 
 		if ( this.linesCopy.length === 0 ) {

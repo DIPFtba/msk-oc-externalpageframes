@@ -33,6 +33,7 @@ export class textFrame {
 			onChange: null,
 			moveable: false,
 			rotation: 0,
+			// extraLog: {},		// Wird mit in alle Logs aufgenommen genommen (z.b. { 'yAxisVal' : 10 } )
 		}
 		Object.assign( this, defaultOpts, opts );
 		if ( typeof this.value !== 'string') {
@@ -120,6 +121,16 @@ export class textFrame {
 				inputElement.focus( { preventScroll: true } );	// important for demoAni
 				this.inputElement = inputElement;
 
+				this.base.postLog( 'labelEditStart', {
+					id: this.logObjectId,
+					text: this.value,
+					...this.extraLog,
+				});
+				registerLog( 'labelEditStart',
+					'Bei einer Label-Eingabe wurde die Bearbeitung gestartet (Focus erhalten)', {
+						id: 'ID des Eingabe-Feldes',
+						text: 'Alter Text',
+				});
 				// hide frame+text
 				kText.visible( false );
 				kFrame.visible( false );
@@ -129,11 +140,29 @@ export class textFrame {
 				const removeInput = (copy=0) => {
 					if ( this.inputElement ) {
 						this.stage.off( '.input' );
+						const logData = {
+							id: this.logObjectId,
+							toText: inputElement.value,
+							...this.extraLog,
+						};
 						if ( copy ) {
 							this.setVal( inputElement.value );
+							this.base.postLog( 'labelChanged', logData );
+							registerLog( 'labelChanged',
+								'In einer Label-Eingabe wurde der Text übernommen', {
+									id: 'ID des Eingabe-Feldes',
+									toText: 'Neuer Text',
+							});
 							if ( typeof this.onChange === 'function' ) {
 								this.onChange( this.value );
 							}
+						} else {
+							this.base.postLog( 'labelChangeCancelled', logData );
+							registerLog( 'labelChangeCancelled',
+								'In einer Label-Eingabe wurde die Änderung abgebrochen', {
+									id: 'ID des Eingabe-Feldes',
+									toText: 'Nicht gespeicherter Text',
+							});
 						}
 						this.inputElement = null;
 						document.body.removeChild( inputElement );	// causes blur on chrome?
@@ -156,11 +185,43 @@ export class textFrame {
 							}
 							this.logKey( log, el.oldSelectionStart, e, { toText: el.value } );
 							this.base.triggerInputValidationEvent();
+							registerEvent( 'ev_InputValidation_ExtRes', 'In einem Input-Feld sollten unerlaubte Eingaben gemacht werden.' );
+							registerEvent( 'ev_InputValidation_<pref>', 'In einem Input-Feld sollten unerlaubte Eingaben gemacht werden.' );
 						}
 						if ( re && !el.value.match( re ) ) {
 							revert('inputRevert');
+							registerLog( 'inputRevert',
+								'In einer Label-Eingabe wurde eine unerlaubte Eingabe versucht', {
+									id: 'ID des Eingabe-Feldes',
+									toText: 'Versuchter Text',
+									pos: 'Cursorposition in Feld',
+									which: 'Wert des which-Feldes oder code-Feldes aus Browser-Event',
+									key: 'Wert des key-Feldes aus Browser-Event',
+									code: 'Wert des code-Feldes aus Browser-Event',
+									shiftKey: 'Wert des shiftKey-Feldes aus Browser-Event',
+									altKey: 'Wert des altKey-Feldes aus Browser-Event',
+									ctrlKey: 'Wert des ctrlKey-Feldes aus Browser-Event',
+									metaKey: 'Wert des metaKey-Feldes aus Browser-Event',
+									isComposing: 'Wert des isComposing-Feldes aus Browser-Event',
+									repeat: 'Wert des repeat-Feldes aus Browser-Event',
+							});
 						} else if ( this.maxlength && el.value.length > this.maxlength ) {
 							revert('inputRevertLen');
+							registerLog( 'inputRevertLen',
+								'In einer Label-Eingabe wurde eine längere Eingabe versucht länger als erlaubt', {
+									id: 'ID des Eingabe-Feldes',
+									toText: 'Versuchter Text',
+									pos: 'Cursorposition in Feld',
+									which: 'Wert des which-Feldes oder code-Feldes aus Browser-Event',
+									key: 'Wert des key-Feldes aus Browser-Event',
+									code: 'Wert des code-Feldes aus Browser-Event',
+									shiftKey: 'Wert des shiftKey-Feldes aus Browser-Event',
+									altKey: 'Wert des altKey-Feldes aus Browser-Event',
+									ctrlKey: 'Wert des ctrlKey-Feldes aus Browser-Event',
+									metaKey: 'Wert des metaKey-Feldes aus Browser-Event',
+									isComposing: 'Wert des isComposing-Feldes aus Browser-Event',
+									repeat: 'Wert des repeat-Feldes aus Browser-Event',
+							});
 						} else {
 							el.oldValue = el.value;
 							el.oldSelectionStart = el.selectionStart;
@@ -173,15 +234,39 @@ export class textFrame {
 				inputElement.addEventListener( 'keydown', function (e) {
 
 					this.logKey( 'keyDown', e.target.selectionStart, e );
+					registerLog( 'keyDown',
+						'In einer Label-Eingabe wurde eine Taste gedrückt', {
+							id: 'ID des Eingabe-Feldes',
+							pos: 'Cursorposition in Feld',
+							which: 'Wert des which-Feldes oder code-Feldes aus Browser-Event',
+							key: 'Wert des key-Feldes aus Browser-Event',
+							code: 'Wert des code-Feldes aus Browser-Event',
+							shiftKey: 'Wert des shiftKey-Feldes aus Browser-Event',
+							altKey: 'Wert des altKey-Feldes aus Browser-Event',
+							ctrlKey: 'Wert des ctrlKey-Feldes aus Browser-Event',
+							metaKey: 'Wert des metaKey-Feldes aus Browser-Event',
+							isComposing: 'Wert des isComposing-Feldes aus Browser-Event',
+							repeat: 'Wert des repeat-Feldes aus Browser-Event',
+					});
 
 					if ( e.which==13 || e.keyCode==13 ) {
+						// Key wurde oben geloggt
 						removeInput(true);
 					}
 					if ( e.which==27 || e.keyCode==27 ) {
+						// Key wurde oben geloggt
 						removeInput(false);
 					}
 				}.bind(this) )
 				inputElement.addEventListener( 'blur', function() {
+					this.base.postLog( 'labelBlur', {
+						id: this.logObjectId,
+						...this.extraLog,
+					});
+					registerLog( 'labelBlur',
+						'Bei einer Label-Eingabe wurde das Feld verlassen', {
+							id: 'ID des Eingabe-Feldes',
+					});
 // console.log("blur");
 					removeInput(true);
 				}.bind(this) )
@@ -189,6 +274,14 @@ export class textFrame {
 				function handleOutsideClick (e) {
 // console.log("outsideclick");
 					if ( e.target !== inputElement ) {
+						this.base.postLog( 'labelOutsideClick', {
+							id: this.logObjectId,
+							...this.extraLog,
+						});
+						registerLog( 'labelOutsideClick',
+							'Während einer Label-Eingabe wurde außerhalb des Feldes geklickt', {
+								id: 'ID des Eingabe-Feldes',
+						});
 						removeInput(true);
 					}
 				}
@@ -200,11 +293,18 @@ export class textFrame {
 
 			if ( this.moveable ) {
 				kGroup.on( 'dragend', function () {
-					base.postLog( 'inputMoved', {
+					base.postLog( 'labelMoved', {
 						id: this.logObjectId,
 						x: kFrame.x() + kGroup.x() + kFrame.width()/2,
 						y: kFrame.y() + kGroup.y() + kFrame.height()/2,
-					} );
+						...this.extraLog,
+					});
+					registerLog( 'labelMoved',
+						'(Falls erlaubt:) Ein Eingabefeld wurde verschoben', {
+							id: 'ID des Eingabe-Feldes',
+							x: 'Neue X-Position',
+							y: 'Neue Y-Position',
+					});
 				}.bind(this) )
 				kGroup.on( 'mousedown touchstart', ev => ev.cancelBubble = true	);
 			}
@@ -303,6 +403,9 @@ export class textFrame {
 				}
 			})
 			data.which = keyEvent.which || keyEvent.keyCode;
+			if ( this.extraLog ) {
+				data = Object.assign( data, this.extraLog );
+			}
 
 			this.base.postLog( logEvent, data );
 		}

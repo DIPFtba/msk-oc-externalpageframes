@@ -143,6 +143,10 @@ export class bars {
 							labelNew: labelObj.value,
 						});
 						this.base.sendChangeState( this );
+						registerLog( 'labelChanged', 'Ein Label wurde geändert', {
+							id: 'ID des Labels [1..n]',
+							labelNew: 'Neue Beschriftung des Labels',
+						});
 					},
 				} ) );
 			this.labelObjs.push( labelObj );

@@ -209,6 +209,10 @@ export class recordAudioFromSchema extends textareaContainer {
 			this.audioList[ currAudioId ].b = base64;
 			if ( this.dataSettings?.saveAudioTraces ) {
 				this.base.postLog( 'RECORD_AUDIO_SAVED', { audioId: currAudioId, base64 } );
+				registerLog( 'RECORD_AUDIO_SAVED', 'Eine Audioaufnahme wurde als Base64 gespeichert', {
+					audioId: 'ID der Audioaufnahme',
+					base64: 'Base64-kodierte Audioaufnahme',
+				});
 			}
 		});
 
@@ -252,6 +256,18 @@ export class recordAudioFromSchema extends textareaContainer {
 			pause: (ev) => this.base.postLog( "AUDIO_PLAY_PAUSE", { audioId: ev.target.dataset.audioId } ),
 			seeked: (ev) => this.base.postLog( "AUDIO_PLAY_SEEKED", { audioId: ev.target.dataset.audioId } ),
 		}
+		registerLog( 'AUDIO_PLAY_ENDED', 'Die Wiedergabe einer Audioaufnahme ist zu Ende', {
+			audioId: 'ID der Audioaufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_START', 'Die Wiedergabe einer Audioaufnahme wurde gestartet', {
+			audioId: 'ID der Audioaufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_PAUSE', 'Die Wiedergabe einer Audioaufnahme wurde pausiert', {
+			audioId: 'ID der Audioaufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_SEEKED', 'Eine neue Abspielposition wurde gewählt', {
+			audioId: 'ID der Audioaufnahme',
+		});
 		Array.from( document.querySelectorAll('audio') ).forEach( el => {
 			for ( const key in evs ) {
 				el.removeEventListener( key, evs[key] );
@@ -468,6 +484,9 @@ export class recordAudioFromSchema extends textareaContainer {
 
 	delOneAudio ( div, audioId ) {
 		this.base.postLog('DELETE_ONE_PRESSED', { audioId });
+		registerLog( 'DELETE_ONE_PRESSED', 'Eine Audioaufnahme wurde gelöscht', {
+			audioId: 'ID der Audioaufnahme',
+		});
 		this.audioList[ audioId ].v = 0;
 
 		if ( div ) {
@@ -485,6 +504,9 @@ export class recordAudioFromSchema extends textareaContainer {
 
 	undelOneAudio ( div, audioId ) {
 		this.base.postLog('UNDO_DELETE_ONE_PRESSED', { audioId });
+		registerLog( 'UNDO_DELETE_ONE_PRESSED', 'Das Löschen einer Audioaufnahme wurde rückgängig gemacht', {
+			audioId: 'ID der Audioaufnahme',
+		});
 		this.audioList[ audioId ].v = 1;
 
 		div.classList.remove('deleted');
@@ -497,6 +519,7 @@ export class recordAudioFromSchema extends textareaContainer {
 	deleteAll () {
 		if ( this.trashEnabled ) {
 			this.base.postLog('DELETE_ALL_PRESSED');
+			registerLog( 'DELETE_ALL_PRESSED', 'Alle Audioaufnahmen wurden gelöscht' );
 			this.showReady();
 			this.deleteAudios();
 		}
@@ -518,7 +541,29 @@ export class recordAudioFromSchema extends textareaContainer {
 
 	statLog ( stat, obj={} ) {
 		this.base.postLog( stat, obj );
-		this.base.fsm.triggerEvent( `EV_${stat}`, obj )
+		this.base.fsm.triggerEvent( `EV_${stat}` )
+		registerLog( 'RECORD_NOT_AVAILABLE', 'Audioaufnahme ist nicht verfügbar' );
+		registerEvent( 'EV_RECORD_NOT_AVAILABLE', 'Audioaufnahme ist nicht verfügbar' );
+		registerLog( 'RECORD_MUST_ASK', 'Die Erlaubnis für den Mikrofonzugriff muss angefragt werden' );
+		registerEvent( 'EV_RECORD_MUST_ASK', 'Die Erlaubnis für den Mikrofonzugriff muss angefragt werden' );
+		registerLog( 'RECORD_DISABLED', 'Der Mikrofonzugriff ist deaktiviert' );
+		registerEvent( 'EV_RECORD_DISABLED', 'Der Mikrofonzugriff ist deaktiviert' );
+		registerLog( 'RECORD_READY', 'Die Audioaufnahme ist bereit' );
+		registerEvent( 'EV_RECORD_READY', 'Die Audioaufnahme ist bereit' );
+		registerLog( 'RECORD_MIC_ALLOWED', 'Der Mikrofonzugriff wurde erlaubt' );
+		registerEvent( 'EV_RECORD_MIC_ALLOWED', 'Der Mikrofonzugriff wurde erlaubt' );
+		registerLog( 'RECORD_MIC_NOT_ALLOWED', 'Der Mikrofonzugriff wurde nicht erlaubt' );
+		registerEvent( 'EV_RECORD_MIC_NOT_ALLOWED', 'Der Mikrofonzugriff wurde nicht erlaubt' );
+		registerLog( 'RECORD_STARTED', 'Eine Audioaufnahme wurde gestartet', {
+			audioId: 'ID der Audioaufnahme',
+		});
+		registerEvent( 'EV_RECORD_STARTED', 'Eine Audioaufnahme wurde gestartet' );
+		registerLog( 'RECORD_STOPPED', 'Eine Audioaufnahme wurde beendet', {
+			audioId: 'ID der Audioaufnahme',
+		});
+		registerEvent( 'EV_RECORD_STOPPED', 'Eine Audioaufnahme wurde beendet' );
+		registerLog( 'RECORD_AUDIOS_SAVED', 'Alle Audioaufnahmen wurden gespeichert' );
+		registerEvent( 'EV_RECORD_AUDIOS_SAVED', 'Alle Audioaufnahmen wurden gespeichert' );
 		// this.base.fsm.setFSMVariable( 'SpeechApiStat', stat );
 	}
 

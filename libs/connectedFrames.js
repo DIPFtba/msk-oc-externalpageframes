@@ -46,6 +46,7 @@ export class connectedFrames {
 			connectionWidth: 2,
 			highlightColor: 'tomato',
 
+			logConnId: 1,
 			readonly: 0,
 		}
 		// this.constructorFrames = opts.frames;	// save original opts.frames[], setState can't restore getConnectorPos()
@@ -107,8 +108,13 @@ export class connectedFrames {
 				}
 				if ( this.newConnFrom!==null && this.newConnTo===null ) {
 					this.base.postLog( 'connAbort', {
-						id: this.logObjectId,
+						id: this.logConnId,
 						from: this.newConnFrom.textFrame.value
+					});
+					registerLog( 'connAbort',
+						'Eine begonnene Verbindung wurde ohne Ziel abgebrochen', {
+							id: 'ID der Verbindung',
+							from: 'Text des Ausgangsrahmens',
 					});
 					this.newConnFrom.textFrame.kFrame.stroke( 'black' );
 					this.frame_layer.batchDraw();
@@ -134,6 +140,9 @@ export class connectedFrames {
 
 		this.frames.forEach( ( f, nr ) => {
 			const fo = Object.assign( {}, this.defaultFrameOpts, f );
+			if ( this.defaultFrameOpts.logObjectId ) {
+				this.defaultFrameOpts.logObjectId++;
+			}
 			fo.value = fo.text;
 			fo.onChange = () => this.base.sendChangeState( this );
 			fo.textFrame = new textFrame( this.base, this.frame_layer, fo );
@@ -150,16 +159,23 @@ export class connectedFrames {
 					}
 					this.mouseleave(fo);
 				})
+				// Start new connection
 				fo.textFrame.kText.on( 'mousedown touchstart', (ev) => {
 					if ( this.newConnFrom===null ) {
 						this.newConnFrom = fo;
 						this.base.postLog( 'connStartFrom', {
-							id: this.logObjectId,
+							id: this.logConnId,
 							from: this.newConnFrom.textFrame.value
+						});
+						registerLog( 'connStartFrom',
+							'Eine Verbindung wurde von einem Rahmen aus begonnen', {
+								id: 'ID der Verbindung',
+								from: 'Text des Ausgangsrahmens',
 						});
 						ev.cancelBubble = true;
 					}
 				})
+				// ACK new Connection
 				fo.textFrame.kText.on( 'mouseup touchend', () => {
 					if ( this.newConnFrom!==null && this.newConnTo!==null ) {
 						this.newConnFrom.textFrame.kFrame.stroke( 'black' );
@@ -169,9 +185,38 @@ export class connectedFrames {
 						const toIndex = nr;
 						if ( !this.connections.some( c => c.from==fromIndex && c.to==toIndex ||
 															c.from==toIndex && c.to==fromIndex ) ) {
-							this.connections.push( { from: fromIndex, to: toIndex } );
+							this.connections.push({
+								from: fromIndex,
+								to: toIndex,
+								logId: this.logConnId,
+							});
 							this.drawConnections();
+
+							this.base.postLog( 'connAck', {
+								id: this.logConnId,
+								from: this.newConnFrom.textFrame.value,
+								to: fo.textFrame.value
+							});
+							registerLog( 'connAck',
+								'Ein Zielrahmen für die Verbindung wurde endgültig gesetzt', {
+									id: 'ID der Verbindung',
+									from: 'Text des Ausgangsrahmens',
+									to: 'Text des Zielrahmens',
+							});
+						} else {
+							this.base.postLog( 'connRevoke', {
+								id: this.logConnId,
+								from: this.newConnFrom.textFrame.value,
+								to: fo.textFrame.value
+							});
+							registerLog( 'connRevoke',
+								'Ein Zielrahmen für die Verbindung wurde abgelehnt, da dieser bereits so verbunden ist', {
+									id: 'ID der Verbindung',
+									from: 'Text des Ausgangsrahmens',
+									to: 'Text des Zielrahmens',
+							});
 						}
+						this.logConnId++;
 						this.newConnFrom = null;
 						this.newConnTo = null;
 
@@ -195,8 +240,10 @@ export class connectedFrames {
 
 		this.connections.forEach( ( c, nr ) => {
 			const co = Object.assign( {}, this.defaultConnectionOpts, c );
-			const cp1 = this.frames[ c.from ].getConnectorPos();
-			const cp2 = this.frames[ c.to ].getConnectorPos();
+			const frameFrom = this.frames[ c.from ];
+			const frameTo = this.frames[ c.to ];
+			const cp1 = frameFrom.getConnectorPos();
+			const cp2 = frameTo.getConnectorPos();
 			co.points = [ cp1.x, cp1.y, cp2.x, cp2.y ];
 			co.strokeWidth = this.connectionWidth;
 			co.hitStrokeWidth = this.connectionWidth*7;
@@ -214,6 +261,17 @@ export class connectedFrames {
 						co.kConnection.opacity( 0.6 );
 						co.kConnection.dash( [ 5, 5 ] );
 						this.line_layer.batchDraw();
+						this.base.postLog( 'connTouch', {
+							id: co.logId,
+							from: frameFrom.textFrame.value,
+							to: frameTo.textFrame.value
+						});
+						registerLog( 'connTouch',
+							'Eine Verbindung wurde berührt', {
+								id: 'ID der Verbindung',
+								from: 'Text des Ausgangsrahmens',
+								to: 'Text des Zielrahmens',
+						});
 					}
 				})
 				co.kConnection.on( 'mouseleave', (ev) => {
@@ -225,10 +283,32 @@ export class connectedFrames {
 						co.kConnection.opacity( 1 );
 						co.kConnection.dash( null );
 						this.line_layer.batchDraw();
+						this.base.postLog( 'connLeft', {
+							id: co.logId,
+							from: frameFrom.textFrame.value,
+							to: frameTo.textFrame.value
+						});
+						registerLog( 'connLeft',
+							'Eine berührte Verbindung wurde verlassen', {
+								id: 'ID der Verbindung',
+								from: 'Text des Ausgangsrahmens',
+								to: 'Text des Zielrahmens',
+						});
 					}
 				})
 				co.kConnection.on( 'mousedown touchstart tap', (ev) => {
 					if ( this.newConnFrom===null ) {
+						this.base.postLog( 'connDel', {
+							id: co.logId,
+							from: frameFrom.textFrame.value,
+							to: frameTo.textFrame.value
+						});
+						registerLog( 'connDel',
+							'Eine Verbindung wurde gelöscht', {
+								id: 'ID der Verbindung',
+								from: 'Text des Ausgangsrahmens',
+								to: 'Text des Zielrahmens',
+						});
 						this.connections.splice( nr, 1 );
 						this.drawConnections();
 						this.base.sendChangeState( this );
@@ -256,9 +336,15 @@ export class connectedFrames {
 		} else {
 			if ( fo !== this.newConnFrom && fo.canConnectTo( this.newConnFrom ) ) {
 				this.base.postLog( 'connSetTo', {
-					id: this.logObjectId,
+					id: this.logConnId,
 					from: this.newConnFrom.textFrame.value,
 					to: fo.textFrame.value
+				});
+				registerLog( 'connSetTo',
+					'Ein möglicher Zielrahmen für die Verbindung wurde erreicht', {
+						id: 'ID der Verbindung',
+						from: 'Text des Ausgangsrahmens',
+						to: 'Text des Zielrahmens',
 				});
 				this.newConnTo = fo;
 			}
@@ -270,11 +356,17 @@ export class connectedFrames {
 			fo.textFrame.kFrame.stroke( 'black' );
 			this.frame_layer.draw();
 		} else {
-			if ( fo !== this.newConnFrom ) {
+			if ( fo !== this.newConnFrom && fo === this.newConnTo ) {
 				this.base.postLog( 'connDelTo', {
-					id: this.logObjectId,
+					id: this.logConnId,
 					from: this.newConnFrom.textFrame.value,
 					to: fo.textFrame.value
+				});
+				registerLog( 'connDelTo',
+					'Ein Rahmen wurde während des Verbindens verlassen', {
+						id: 'ID der Verbindung',
+						from: 'Text des Ausgangsrahmens',
+						to: 'Text des verlassenen Rahmens',
 				});
 				this.newConnTo = null;
 			}
@@ -306,7 +398,7 @@ export class connectedFrames {
 		const state = {
 		 	// frames: delDefaults( this.frames, this.defaultFrameOpts, [ 'textFrame' ] ),
 			connections: delDefaults( this.connections, this.defaultConnectionOpts, [ 'kConnection' ] ),
-			// logObjectId: this.logObjectId,
+			logConnId: this.logConnId,
 		}
 		if ( this.frames.some( f => !f.readonly ) ) {
 			state['frameLabels'] = this.frames.map( f => f.textFrame.value );	// save (changed?) labels of frames
@@ -332,7 +424,9 @@ export class connectedFrames {
 			this.drawFrames();
 			this.connections = load.connections;
 			this.drawConnections();
-			// this.logObjectId = load.logObjectId;
+			if ( load.logConnId ) {
+				this.logConnId = load.logConnId;
+			}
 
 		} catch (e) {
 			console.error(e);

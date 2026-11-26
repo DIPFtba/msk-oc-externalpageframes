@@ -428,10 +428,16 @@ export class freePaintMultFromSchema {
 	undo () {
 		if ( Array.isArray(this.undoClearAll) && this.undoClearAll.length>0 ) {
 			this.linesCopy = this.undoClearAll;
-			this.drawLog( 'undoClearAll', this.undoClearAll );
+			this.drawLog( 'undoClearAll',
+				this.undoClearAll.map( l => this.corr4Log(l) )
+			);
 			registerLog( 'undoClearAll',
-				'Das Löschen aller Linien wurde rückgängig gemacht',
-				[ [ 'x1, y1, x2, y2, ... erste Linie'], [ '... zweite Linie' ], '...' ]
+				'Das Löschen aller Linien wurde rückgängig gemacht', [{
+					p: 'Koordinaten der Linie [ x1, y1, x2, y2, ... ]',
+					c: 'Farbe (optional, default "black")',
+					w: 'Breite (optional, default 1)',
+					a: 'Radierer: sub (optional, default "add")'
+				}, "(Daten der zweiten Linie wie oben als {})" ]
 			);
 			this.undoClearAll = null;
 			this.paintLinesCopy();
@@ -446,7 +452,7 @@ export class freePaintMultFromSchema {
 			this.kGroupBrush.children[ this.linesCopy.length ].destroy();
 			this.linesUpdated();
 
-			this.drawLog( 'undo', line );
+			this.drawLog( 'undo', this.corr4Log(line) );
 			registerLog( 'undo',
 				'Der letzte Pinselstrich wurde rückgängig gemacht', {
 					p: 'Koordinaten der rückgängig gemachten Linie [ x1, y1, x2, y2, ... ]',
@@ -469,7 +475,7 @@ export class freePaintMultFromSchema {
 			this.kGroupBrush.add( kLine );
 			this.linesUpdated();
 
-			this.drawLog( 'redo', line );
+			this.drawLog( 'redo', this.corr4Log(line) );
 			registerLog( 'redo',
 				'Der letzte rückgängig gemachte Pinselstrich wurde wiederhergestellt', {
 					p: 'Koordinaten der wiederhergestellten Linie [ x1, y1, x2, y2, ... ]',

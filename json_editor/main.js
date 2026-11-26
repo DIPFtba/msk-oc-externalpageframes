@@ -965,8 +965,9 @@ const shortJsonOutput = data => {
 	if ( typeof data === 'object' && data !== null ) {
 		if ( Array.isArray(data) ) {
 			if ( data.length > 15 ) {
-				return [ ...data.slice(0, 14), "[..]" ];
+				return [ ...shortJsonOutput( data.slice(0, 10) ), "[..]" ];
 			}
+			return data.map( shortJsonOutput );
 		} else {
 			return Object.fromEntries( Object.entries(data).map( ([k,v]) => [k, shortJsonOutput(v)]) )
 		}
@@ -999,15 +1000,13 @@ function debugLogsOutFnc (obj, method, type, transFnc) {
 	}
 }
 
-const callEPFDescrs = [];
-
 // Inits
 function initNewBase (base) {
 	debugLogsOutFnc( base.fsm, 'postLogEvent', 'logs', ({ event, ...rest }) => event==='RECEIVED_MESSAGE' ? [] : [ event, rest ] ); // Alles außer event==RECEIVED_MESSAGE loggen
 	debugLogsOutFnc( base.fsm, 'triggerEvent', 'events', obj => [ obj ] );
 	debugLogsOutFnc( base.fsm, 'callCbs', 'messages', ([ cmd, ...params ]) => [ cmd, params.join(', ') ] );
 
-	base.getInitDonePromise().then( clearDebugLogOut );
+	// base.getInitDonePromise().then( clearDebugLogOut );
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1118,24 +1117,52 @@ const escapeCSV = (str) => {
 	return str.replaceAll( '"', '""' );
 }
 
-const formatParams = (params, br, esc, nbsp) => {
-	switch ( typeof params ) {
-		case 'string':
-			return esc(params);
-		case 'object':
-			if ( Array.isArray(params) ) {
-				return `[${nbsp}${esc(params.map(p =>
-					Array.isArray(p) ? `[${p.join(', ')}]` : p
-				).join(', '))}${nbsp}]`;
-			} else {
-				const ps = Object.entries(params)
-					.sort( ([a],[b]) => a.localeCompare(b) )
-					.map( ([k,v]) => esc(`${k}: ${v}`) );
-				return `{${nbsp}${ps.join(`,${br}`)}${nbsp}}`;
-			}
-		default:
-			return '';
-	}
+const formatParams = (params, br, esc, nbsp, ind = 0) => {
+  if (params === undefined) {
+    return '';
+  }
+
+  const stepIndent = nbsp + nbsp;
+  const currentIndent = stepIndent.repeat(ind);
+  const nextIndent = stepIndent.repeat(ind + 1);
+
+  if (typeof params === 'string') {
+    return esc(params);
+  }
+
+  if (Array.isArray(params)) {
+    if (params.length === 1) {
+      const formattedItem = formatParams(params[0], br, esc, nbsp, ind);
+      return `[${nbsp}${formattedItem}${nbsp}]`;
+    }
+
+    const items = params
+      .map((item) => `${nextIndent}${formatParams(item, br, esc, nbsp, ind + 1)}`)
+      .join(`,${br}`);
+
+    return `[${br}${items}${br}${currentIndent}]`;
+  }
+
+  if (params !== null && typeof params === 'object') {
+    const entries = Object.entries(params);
+
+    if (entries.length === 1) {
+      const [key, value] = entries[0];
+      const formattedValue = formatParams(value, br, esc, nbsp, ind);
+      return `{${nbsp}${esc(key)}:${nbsp}${formattedValue}${nbsp}}`;
+    }
+
+    const lines = entries
+      .map(
+        ([key, value]) =>
+          `${nextIndent}${esc(key)}:${nbsp}${formatParams(value, br, esc, nbsp, ind + 1)}`
+      )
+      .join(`,${br}`);
+
+    return `{${br}${lines}${br}${currentIndent}}`;
+  }
+
+  return esc(String(params));
 };
 
 const formatTab = ( data, inh=0, spArgs=['<tr>','<td>','</td>','</tr>'], fpArgs=['<br>',escapeHTML,'&nbsp;'] ) => data
@@ -1196,7 +1223,7 @@ function copyLogsListCsv () {
 	for ( const type of llTypes ) {
 		const ktype = type.toLowerCase();
 		if ( ewkDocs.own?.[ktype]?.length > 0 || ewkDocs.inherited?.[ktype]?.length > 0 ) {
-			CSV += `"${escapeCSV(ewkName)} ${type}"\r\n\r\n`;
+			CSV += `\r\n"${escapeCSV(ewkName)} ${type}"\r\n\r\n`;
 
 			let list = ewkDocs.own?.[ktype];
 			if ( list?.length > 0 ) {

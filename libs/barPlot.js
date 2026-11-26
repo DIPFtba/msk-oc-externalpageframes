@@ -72,6 +72,9 @@ export class barPlot {
 					this.base.postLog( 'titleChanged', {
 						title: this.titleObj.value,
 					});
+					registerLog( 'titleChanged', 'Der Titel des Diagramms wurde geändert', {
+						title: 'Neuer Titel des Diagramms',
+					});
 					this.base.sendChangeState( this );
 				},
 		},
@@ -244,6 +247,10 @@ export class barPlot {
 							bar: nr+1,
 							label: labelObj.value,
 						});
+						registerLog( 'barLabelChanged', 'Die Beschriftung eines Balkens wurde geändert', {
+							bar: 'Index [1..n] des Balkens',
+							label: 'Neue Beschriftung des Balkens',
+						});
 						this.base.sendChangeState( this );
 					},
 				}
@@ -349,6 +356,10 @@ export class barPlot {
 								yVal: yv,
 								label: labelObj.value,
 							});
+							registerLog( 'yLabelChanged', 'Eine Markierungsbeschriftung der Y-Achse wurde geändert', {
+								yVal: 'Wert der Markierung auf der Y-Achse',
+								label: 'Neue Beschriftung der Markierung',
+							});
 							this.base.sendChangeState( this );
 						},
 				}));
@@ -374,6 +385,9 @@ export class barPlot {
 					onChange: () => {
 						this.base.postLog( 'yAxisLabelChanged', {
 							label: labelObj.value,
+						});
+						registerLog( 'yAxisLabelChanged', 'Die Beschriftung der Y-Achse wurde geändert', {
+							label: 'Neue Beschriftung der Y-Achse',
 						});
 						this.base.sendChangeState( this );
 					},
@@ -410,7 +424,11 @@ export class barPlot {
 		// log
 		this.base.postLog( 'setBar', {
 			bar: nr+1,
-			toValue: val,
+			toValue: val.toFixed(2),
+		});
+		registerLog( 'setBar', 'Der Wert eines Balkens wurde gesetzt', {
+			bar: 'Index [1..n] des Balkens',
+			toValue: 'Neuer Wert des Balkens',
 		});
 	}
 

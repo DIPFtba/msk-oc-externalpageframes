@@ -405,6 +405,21 @@ export class imageHighlightingFromSchema extends freePaintFromSchema {
 					return pos;
 				}),
 			}});
+			registerLog( 'ImgLoaded', 'Alle Bilder wurden geladen und ihre Positionen ermittelt', {
+				imgPoss: {
+					w: 'Breite des Malbereichs',
+					h: 'Höhe des Malbereichs',
+					poss: [ {
+						left: 'Linke Position des Bildes',
+						top: 'Obere Position des Bildes',
+						width: 'Breite des Bildes',
+						height: 'Höhe des Bildes',
+						idx: 'Index [1..n] des Bildes',
+						name: 'Name des Bildes, falls konfiguriert',
+						url: 'URL des Bildes, falls kein Name konfiguriert ist',
+					} ],
+				},
+			});
 			base.decInitCnt();
 		});
 
@@ -483,7 +498,14 @@ export class imageHighlightingFromSchema extends freePaintFromSchema {
 	click ( ev ) {
 		if ( !this.mode || this.mode == 'none' ) {
 			const pos = getPosOfEvent( this.stage, ev );
-			this.modeIconBar.renderAt( pos.x, pos.y - this.outerContainer.scrollTop );
+			const y = pos.y - this.outerContainer.scrollTop;
+			this.modeIconBar.renderAt( pos.x, y );
+			this.base.postLog( "modeBarDisplayed", { x: pos.x, y } );
+			registerLog( "modeBarDisplayed",
+				"ModeBar wurde an den Koordinaten dargestellt", {
+					x: "X-Koordinate",
+					y: "Y-Koordinate"
+			});
 		}
 	}
 
@@ -720,6 +742,10 @@ export class imageHighlightingFromSchema extends freePaintFromSchema {
 	iScroll ( outerContainer ) {
 		const top = outerContainer.scrollTop;
 		this.base.postLog( 'Scroll', { top: Math.round(top), bottom: Math.round(top+outerContainer.clientHeight) } );
+		registerLog( 'Scroll', 'Der Bildbereich wurde gescrollt', {
+			top: 'Obere sichtbare Position in Pixeln',
+			bottom: 'Untere sichtbare Position in Pixeln',
+		});
 		this.modeIconBar.hideBar( true );
 	}
 

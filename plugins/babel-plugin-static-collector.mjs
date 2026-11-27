@@ -2,20 +2,31 @@ import path from 'node:path';
 
 /**
  * Sammelt registerLog / registerEvent / registerMessage / registerChildModule /
- * unregisterChildModule zur Build-Zeit, entfernt die Aufrufe und hängt (nur wenn
- * enabled !== false) die Daten an die umgebende Klasse (static get __docs) bzw.
- * das Modul (export const __moduleDocs).
+ * unregisterChildModule / changeChildModule zur Build-Zeit, entfernt die Aufrufe und
+ * hängt (nur wenn enabled !== false) die Daten an die umgebende Klasse
+ * (static get __docs) bzw. das Modul (export const __moduleDocs).
  *
- * registerChildModule(Modul, { logs: [...], events: [...], messages: [...] })
- *   Das optionale 2. Argument listet Namen von Logs/Events/Messages des
- *   Kindmoduls, die NICHT übernommen werden sollen. Abgelegt als
- *   { module, exclude } im children-Array.
+ * registerChildModule(Modul, changes?, exclude?)
+ *   changes (2. Argument, optional): ändert/erweitert die Parameter importierter Einträge
+ *     { logs: { logName: { ...params }, '*': { ...params } },
+ *       messages: { msgName: { ...params } | [ ...params ] } }
+ *     Der Wert wird zur Laufzeit mit den params des Eintrags gemergt.
+ *     Der Name '*' gilt für alle Einträge des jeweiligen Typs.
+ *   exclude (3. Argument, optional): { logs: [...], events: [...], messages: [...] }
+ *     Namen, die NICHT übernommen werden sollen.
+ *   Abgelegt als { module, changes?, exclude? } im children-Array.
+ *   Für nur exclude: registerChildModule(Modul, undefined, { ... })
  *
- * unregisterChildModule({ logs: [...], events: [...], messages: [...] })
- *   Nur innerhalb einer Klasse mit "extends" erlaubt. Die genannten Namen aus
- *   geerbten Klassen (Superklassen) werden nicht übernommen. Abgelegt als
- *   excludeInherited im __docs der Klasse. Angewendet wird das zur Laufzeit
- *   vom Konsumenten.
+ * Für GEERBTE Klassen (nur innerhalb einer Klasse mit "extends" erlaubt):
+ *   unregisterChildModule({ logs: [...], events: [...], messages: [...] })
+ *     Entspricht dem exclude-Argument von registerChildModule, aber für die Superklassen.
+ *     Abgelegt als excludeInherited im __docs der Klasse.
+ *   changeChildModule({ logs: { name|'*': ... }, messages: { name|'*': ... } })
+ *     Entspricht dem changes-Argument von registerChildModule, aber für die Superklassen.
+ *     Abgelegt als changeInherited im __docs der Klasse.
+ *   Beides gilt für alle Klassen oberhalb der aufrufenden Klasse (nicht für die Klasse
+ *   selbst und nicht für deren children). Angewendet wird es zur Laufzeit vom
+ *   Konsumenten (collectDocs).
  *
  * Optionen: { enabled: boolean (default true), debug: boolean, debugFile: string }
  */
@@ -27,11 +38,30 @@ const MARKERS = {
 };
 const CHILD = 'registerChildModule';
 const UNREGISTER = 'unregisterChildModule';
-const EXCLUDE_KEYS = Object.values(MARKERS);
+const CHANGE = 'changeChildModule';
+const EXCLUDE_KEYS = ['logs', 'events', 'messages'];
+const CHANGE_KEYS = ['logs', 'messages']; // Events haben keine params
 
-const isMarker = (name) => Object.hasOwn(MARKERS, name) || name === CHILD || name === UNREGISTER;
+const isMarker = (name) =>
+  Object.hasOwn(MARKERS, name) || name === CHILD || name === UNREGISTER || name === CHANGE;
 const emptyBucket = () => ({ logs: [], events: [], messages: [] });
 const hasEntries = (b) => b.logs.length + b.events.length + b.messages.length > 0;
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function deepMerge(a, b) {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    out[k] = isObj(out[k]) && isObj(v) ? deepMerge(out[k], v) : v;
+  }
+  return out;
+}
+
+// Zwei Änderungen für denselben Namen zusammenführen (spätere gewinnt)
+function combineChange(a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) return [...a, ...b];
+  if (isObj(a) && isObj(b)) return deepMerge(a, b);
+  return b;
+}
 
 export default function staticCollectorPlugin({ types: t }) {
   // Aufruf entfernen, ohne die Syntax zu zerstören (z. B. Arrow-Body)
@@ -79,9 +109,12 @@ export default function staticCollectorPlugin({ types: t }) {
     return '(module)';
   }
 
-  // { name, exclude? } -> { module: Bezeichner, exclude?: {...} }
+  // { name, changes?, exclude? } -> { module: Bezeichner, changes?: {...}, exclude?: {...} }
   function childNode(child) {
     const props = [t.objectProperty(t.identifier('module'), t.identifier(child.name))];
+    if (child.changes) {
+      props.push(t.objectProperty(t.identifier('changes'), t.valueToNode(child.changes)));
+    }
     if (child.exclude) {
       props.push(t.objectProperty(t.identifier('exclude'), t.valueToNode(child.exclude)));
     }
@@ -93,6 +126,17 @@ export default function staticCollectorPlugin({ types: t }) {
     for (const key of EXCLUDE_KEYS) {
       if (!exclude[key]) continue;
       target[key] = [...new Set([...(target[key] ?? []), ...exclude[key]])];
+    }
+  }
+
+  // Fügt Änderungen { logs?, messages? } in ein Ziel-Objekt ein (mehrere Aufrufe pro Klasse)
+  function mergeChanges(target, changes) {
+    for (const key of CHANGE_KEYS) {
+      if (!changes[key]) continue;
+      const into = (target[key] ??= {});
+      for (const [name, change] of Object.entries(changes[key])) {
+        into[name] = Object.hasOwn(into, name) ? combineChange(into[name], change) : change;
+      }
     }
   }
 
@@ -114,24 +158,21 @@ export default function staticCollectorPlugin({ types: t }) {
         log(`Verarbeite ${file} (enabled=${enabled})`);
 
         const moduleDocs = { own: emptyBucket(), children: [] };
-        // class node -> { cls, name, own, children, excludeInherited }
+        // class node -> { cls, name, own, children, excludeInherited, changeInherited }
         const classDocs = new Map();
 
         const warn = (p, msg) =>
           console.warn(`[static-collector] ${file}:${p.node.loc?.start.line ?? '?'} ${msg}`);
 
         // Liest und validiert ein Ausschluss-Objekt { logs?, events?, messages? }
-        // (2. Argument von registerChildModule bzw. 1. Argument von unregisterChildModule).
+        // (3. Argument von registerChildModule bzw. Argument von unregisterChildModule).
+        // null/undefined gelten als "nicht angegeben".
         // Rückgabe: { logs?, events?, messages? } (nur nicht-leere Listen) oder null
         function parseExclude(p, argPath, fnName, argLabel) {
           if (!argPath) return null;
           const r = argPath.evaluate();
-          if (
-            !r.confident ||
-            r.value === null ||
-            typeof r.value !== 'object' ||
-            Array.isArray(r.value)
-          ) {
+          if (r.confident && (r.value === null || r.value === undefined)) return null;
+          if (!r.confident || !isObj(r.value)) {
             warn(p, `${argLabel} von ${fnName} muss ein statisches Objekt sein – ignoriert.`);
             return null;
           }
@@ -155,6 +196,55 @@ export default function staticCollectorPlugin({ types: t }) {
           return Object.keys(exclude).length > 0 ? exclude : null;
         }
 
+        // Liest und validiert ein Änderungs-Objekt
+        // (2. Argument von registerChildModule bzw. Argument von changeChildModule):
+        // { logs: { name|'*': paramsChange }, messages: { name|'*': paramsChange } }
+        // paramsChange: Objekt (wird in Objekt-params gemergt) oder Array (an Array-params angehängt)
+        // Rückgabe: Objekt mit nur gültigen, nicht-leeren Teilen oder null
+        function parseChanges(p, argPath, fnName, argLabel) {
+          if (!argPath) return null;
+          const r = argPath.evaluate();
+          if (r.confident && (r.value === null || r.value === undefined)) return null;
+          if (!r.confident || !isObj(r.value)) {
+            warn(
+              p,
+              `${argLabel} von ${fnName} (Änderungen) muss ein statisches Objekt sein – ignoriert.` +
+                (fnName === CHILD ? ' (Ausschlüsse sind das dritte Argument.)' : '')
+            );
+            return null;
+          }
+
+          const changes = {};
+          for (const [key, byName] of Object.entries(r.value)) {
+            if (!CHANGE_KEYS.includes(key)) {
+              warn(
+                p,
+                `Unbekannter Schlüssel '${key}' in den Änderungen von ${fnName} ` +
+                  `(erlaubt: ${CHANGE_KEYS.join(', ')}) – ignoriert.`
+              );
+              continue;
+            }
+            if (!isObj(byName)) {
+              warn(
+                p,
+                `'${key}' muss ein Objekt { name: params } sein – ignoriert. ` +
+                  '(Ausschluss-Listen gehören in exclude bzw. unregisterChildModule.)'
+              );
+              continue;
+            }
+            const valid = {};
+            for (const [name, change] of Object.entries(byName)) {
+              if (!isObj(change) && !Array.isArray(change)) {
+                warn(p, `Änderung für '${key}.${name}' muss ein Objekt oder Array sein – ignoriert.`);
+                continue;
+              }
+              valid[name] = change;
+            }
+            if (Object.keys(valid).length > 0) changes[key] = valid;
+          }
+          return Object.keys(changes).length > 0 ? changes : null;
+        }
+
         programPath.traverse({
           // Imports der Marker-Funktionen entfernen (sie existieren im Build nicht mehr)
           ImportDeclaration(p) {
@@ -172,10 +262,10 @@ export default function staticCollectorPlugin({ types: t }) {
 
             if (!isMarker(callee.name)) {
               // Hinweis auf Tippfehler / Umbenennungen (z. B. registerChildMOdule, registerLog$1)
-              if (/^(un)?register/i.test(callee.name)) {
+              if (/^(un)?register|ChildModule$/i.test(callee.name)) {
                 log(
                   `  Zeile ${line}: '${callee.name}()' wird NICHT erkannt ` +
-                    `(erwartet: ${[...Object.keys(MARKERS), CHILD, UNREGISTER].join(', ')})`
+                    `(erwartet: ${[...Object.keys(MARKERS), CHILD, UNREGISTER, CHANGE].join(', ')})`
                 );
               }
               return;
@@ -188,6 +278,19 @@ export default function staticCollectorPlugin({ types: t }) {
           },
         });
 
+        // unregisterChildModule / changeChildModule sind nur in Klassen mit extends sinnvoll
+        function inheritedAllowed(p, cls, fnName) {
+          if (!cls) {
+            warn(p, `${fnName} ist nur innerhalb einer Klasse erlaubt – ignoriert.`);
+            return false;
+          }
+          if (!cls.node.superClass) {
+            warn(p, `${fnName} in Klasse '${classNameOf(cls)}' ohne 'extends' – ignoriert.`);
+            return false;
+          }
+          return true;
+        }
+
         function collect(p, calleeName) {
           const cls = p.findParent((x) => x.isClass());
           let target = moduleDocs;
@@ -199,6 +302,7 @@ export default function staticCollectorPlugin({ types: t }) {
                 own: emptyBucket(),
                 children: [],
                 excludeInherited: {},
+                changeInherited: {},
               });
             }
             target = classDocs.get(cls.node);
@@ -206,20 +310,13 @@ export default function staticCollectorPlugin({ types: t }) {
 
           // --- Geerbte Daten ausschließen ---
           if (calleeName === UNREGISTER) {
-            if (!cls) {
-              warn(p, 'unregisterChildModule ist nur innerhalb einer Klasse erlaubt – ignoriert.');
-              return;
-            }
-            if (!cls.node.superClass) {
-              warn(
-                p,
-                `unregisterChildModule in Klasse '${classNameOf(cls)}' ohne 'extends' – ignoriert.`
-              );
-              return;
-            }
+            if (!inheritedAllowed(p, cls, UNREGISTER)) return;
             const [excludeArg] = p.get('arguments');
             if (!excludeArg) {
-              warn(p, 'unregisterChildModule erwartet ein Objekt { logs, events, messages } – ignoriert.');
+              warn(
+                p,
+                'unregisterChildModule erwartet ein Objekt { logs, events, messages } – ignoriert.'
+              );
               return;
             }
             const exclude = parseExclude(p, excludeArg, UNREGISTER, 'Das Argument');
@@ -233,9 +330,28 @@ export default function staticCollectorPlugin({ types: t }) {
             return;
           }
 
+          // --- Geerbte Daten ändern ---
+          if (calleeName === CHANGE) {
+            if (!inheritedAllowed(p, cls, CHANGE)) return;
+            const [changesArg] = p.get('arguments');
+            if (!changesArg) {
+              warn(p, 'changeChildModule erwartet ein Objekt { logs, messages } – ignoriert.');
+              return;
+            }
+            const changes = parseChanges(p, changesArg, CHANGE, 'Das Argument');
+            if (changes) {
+              mergeChanges(target.changeInherited, changes);
+              log(
+                `    -> geerbte Daten geändert bei Klasse ${classNameOf(cls)}: ` +
+                  JSON.stringify(changes)
+              );
+            }
+            return;
+          }
+
           // --- Kind-Modul ---
           if (calleeName === CHILD) {
-            const [moduleArg, excludeArg] = p.get('arguments');
+            const [moduleArg, changesArg, excludeArg] = p.get('arguments');
             const arg = moduleArg?.node;
             const scope = cls ? cls.scope : programPath.scope;
             if (!t.isIdentifier(arg)) {
@@ -243,11 +359,16 @@ export default function staticCollectorPlugin({ types: t }) {
             } else if (!scope.hasBinding(arg.name)) {
               warn(p, `'${arg.name}' ist im Geltungsbereich nicht erreichbar – ignoriert.`);
             } else {
-              const exclude = parseExclude(p, excludeArg, CHILD, 'Das zweite Argument');
-              target.children.push(exclude ? { name: arg.name, exclude } : { name: arg.name });
+              const changes = parseChanges(p, changesArg, CHILD, 'Das zweite Argument');
+              const exclude = parseExclude(p, excludeArg, CHILD, 'Das dritte Argument');
+              const child = { name: arg.name };
+              if (changes) child.changes = changes;
+              if (exclude) child.exclude = exclude;
+              target.children.push(child);
               log(
                 `    -> Kind '${arg.name}' eingetragen bei ` +
                   `${cls ? `Klasse ${classNameOf(cls)}` : 'Modul'}` +
+                  (changes ? ` (changes: ${JSON.stringify(changes)})` : '') +
                   (exclude ? ` (exclude: ${JSON.stringify(exclude)})` : '')
               );
             }
@@ -290,10 +411,27 @@ export default function staticCollectorPlugin({ types: t }) {
 
         if (!enabled) return;
 
-        // Klassen: static get __docs() { return { name, own, children, excludeInherited? } }
-        for (const { cls, name, own, children, excludeInherited } of classDocs.values()) {
+        // Klassen: static get __docs() {
+        //   return { name, own, children, excludeInherited?, changeInherited? }
+        // }
+        for (const {
+          cls,
+          name,
+          own,
+          children,
+          excludeInherited,
+          changeInherited,
+        } of classDocs.values()) {
           const hasExcludeInherited = Object.keys(excludeInherited).length > 0;
-          if (!hasEntries(own) && children.length === 0 && !hasExcludeInherited) continue;
+          const hasChangeInherited = Object.keys(changeInherited).length > 0;
+          if (
+            !hasEntries(own) &&
+            children.length === 0 &&
+            !hasExcludeInherited &&
+            !hasChangeInherited
+          ) {
+            continue;
+          }
 
           const props = [
             t.objectProperty(t.identifier('name'), t.stringLiteral(name)),
@@ -303,6 +441,11 @@ export default function staticCollectorPlugin({ types: t }) {
           if (hasExcludeInherited) {
             props.push(
               t.objectProperty(t.identifier('excludeInherited'), t.valueToNode(excludeInherited))
+            );
+          }
+          if (hasChangeInherited) {
+            props.push(
+              t.objectProperty(t.identifier('changeInherited'), t.valueToNode(changeInherited))
             );
           }
 

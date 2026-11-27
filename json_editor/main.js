@@ -1144,7 +1144,7 @@ const formatParams = (params, br, esc, nbsp, ind = 0) => {
   }
 
   if (params !== null && typeof params === 'object') {
-    const entries = Object.entries(params);
+    const entries = Object.entries(params).filter(([_, value]) => value !== undefined);
 
     if (entries.length === 1) {
       const [key, value] = entries[0];

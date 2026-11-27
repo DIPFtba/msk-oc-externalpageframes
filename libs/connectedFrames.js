@@ -11,6 +11,8 @@ export class connectedFrames {
 
 		base.incInitCnt();
 
+		registerChildModule( textFrame, undefined, { logs: ['labelMoved'] } );
+
 		// Defaults to opts
 		this.defaultFrameOpts = {
 			// x, y

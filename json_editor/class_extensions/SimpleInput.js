@@ -1,6 +1,6 @@
 import "./SimpleInput.css"
 
-import { mergeDeep } from "../../libs/common.js";
+import { mergeDeep, round2 } from "../../libs/common.js";
 
 export class SimpleInput {
 
@@ -236,7 +236,7 @@ export class SimpleInput {
                 this.div.style.fontSize = fontSize + "px";
                 this.getCharPositions(); // update character positions
                 this.renderCursor(); // re-render cursor with new font size
-                this.emit( 'fontSizeChange', fontSize.toFixed(1) );
+                this.emit( 'fontSizeChange', round2(fontSize) );
                 return true;
             }
         }

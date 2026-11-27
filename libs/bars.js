@@ -12,6 +12,8 @@ export class bars {
 
 	constructor ( base, opts = {} ) {
 
+		registerChildModule( textFrame );
+
 		base.incInitCnt();
 
 		const defaultOpts = {

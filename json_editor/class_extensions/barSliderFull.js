@@ -5,6 +5,35 @@ export class barSliderFullFromSchema extends barSlider_freePaintMarker_freeLabel
 
 	constructor ( base, opts = {}, addMods={}  ) {
 
+		changeChildModule({
+			// Alle textFrame log haben noch extraLog "f"
+			logs: {
+				labelEditStart : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				labelChanged : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				labelChangeCancelled : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				inputRevert : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				inputRevertLen : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				keyDown : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				labelBlur : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+				labelOutsideClick : {
+					f: "Position des Feldes: Erster Buchstabe horizontale Position l|m|r, zweiter Buchstabe vertikale Position t|b	"
+				},
+		}});
+
 		base.incInitCnt();
 
 		// BarSlider Defs
@@ -53,6 +82,11 @@ export class barSliderFullFromSchema extends barSlider_freePaintMarker_freeLabel
 					align: 'left',
 				},
 			};
+			const hdefs_ch = {
+				left: 'l',
+				middle: 'm',
+				right: 'r',
+			}
 			const vdefs = {
 				top: {
 					y: opts.y-29,
@@ -61,6 +95,10 @@ export class barSliderFullFromSchema extends barSlider_freePaintMarker_freeLabel
 					y: opts.y+opts.height+6,
 				}
 			}
+			const vdefs_ch = {
+				top: 't',
+				bottom: 'b',
+			}
 			for ( const hdef in hdefs) {
 				for ( const vdef in vdefs ) {
 					const hOpts = opts.freeLabelDefs[hdef];
@@ -68,7 +106,8 @@ export class barSliderFullFromSchema extends barSlider_freePaintMarker_freeLabel
 						const def = hOpts[`${vdef}Edit`] ? opts.freeLabelDefs.defEd : opts.freeLabelDefs.defNonEd;
 						const allOpts = Object.assign({
 								value: hOpts[`${vdef}Text`],
-							}, hdefs[hdef], vdefs[vdef], def
+							}, hdefs[hdef], vdefs[vdef], def,
+							{ extraLog: { f: hdefs_ch[hdef]+vdefs_ch[vdef] } }
 						);
 						for ( const k in allOpts ) {
 							if ( typeof(allOpts[k]) === 'function' ) {

@@ -1,4 +1,4 @@
-import { mergeDeep, object_equals, getYofEvent, getPosOfEvent, setStatePostProc, ignoreEvent } from './common'
+import { mergeDeep, object_equals, getYofEvent, getPosOfEvent, setStatePostProc, ignoreEvent, round2 } from './common'
 
 import { textFrame } from './textFrame'
 
@@ -9,6 +9,16 @@ import { Line } from 'konva/lib/shapes/Line'
 export class barPlot {
 
 	constructor ( base, opts={} ) {
+
+		registerChildModule( textFrame, {
+			// Alle textFrame Logs bekommen:
+			logs: {
+				'*': {
+					'field(_xyz)': 'Zusatz-Logfeld, dessen Key/Value die Art oder Position des Labels angibt (z.B. field:"title", field:"yAxis", field_yVal:50, field_bar:2)',
+					id: undefined,
+				},
+			}
+		});
 
 		['origin','yAxis','xAxis','bars'].forEach( o => {
 			if ( !( o in opts ) ) {
@@ -77,7 +87,8 @@ export class barPlot {
 					});
 					this.base.sendChangeState( this );
 				},
-		},
+				extraLog: { field: 'title' },
+			},
 
 			defaultAxisLineOpts: {
 				stroke: 'black',
@@ -109,6 +120,7 @@ export class barPlot {
 				cornerRadius: 4,
 				distance: 10,
 				rotation: -90,
+				extraLog: { field: 'yAxis' },
 			},
 			defaultBarLabelOpts: {
 				value: '',
@@ -253,6 +265,7 @@ export class barPlot {
 						});
 						this.base.sendChangeState( this );
 					},
+					extraLog: { field_bar: nr+1 },
 				}
 			));
 			if ( bar.labelObj && bar.labelObj.deleteAll ) {
@@ -362,6 +375,7 @@ export class barPlot {
 							});
 							this.base.sendChangeState( this );
 						},
+						extraLog: { field_yVal: yv },
 				}));
 				if ( yAxisLabelObj && yAxisLabelObj.deleteAll ) {
 					yAxisLabelObj.deleteAll();
@@ -424,7 +438,7 @@ export class barPlot {
 		// log
 		this.base.postLog( 'setBar', {
 			bar: nr+1,
-			toValue: val.toFixed(2),
+			toValue:round2( val ),
 		});
 		registerLog( 'setBar', 'Der Wert eines Balkens wurde gesetzt', {
 			bar: 'Index [1..n] des Balkens',

@@ -245,3 +245,9 @@ export function regexCanLookBehind() {
 		return false;
 	}
 }
+
+//////////////////////////////////////
+
+export function round2( val) {
+	return Math.round( val * 1000 ) / 1000;
+}

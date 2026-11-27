@@ -10,6 +10,8 @@ export class barSlider {
 
 	constructor ( base, opts = {} ) {
 
+		registerChildModule( textFrame, undefined, { logs: ['labelMoved'] } );
+
 		['x','y','width','height'].forEach( o => {
 			if ( !( o in opts ) ) {
 				throw( `barSlider: parameter '${o}' not specified!` );

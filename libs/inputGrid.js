@@ -267,6 +267,12 @@ export class inputGrid {
 		base.decInitCnt();
 	}
 
+	curPos1 () {
+		return {
+			x: this.cursorPos.x+1,
+			y: this.cursorPos.y+1,
+		}
+	}
 	///////////////////////////////////
 
 	drawGrid () {
@@ -451,8 +457,19 @@ export class inputGrid {
 			if ( !inp.match( inputRegExp ) ) {
 				inp = this.inputElement.oldInputValue;
 				this.inputElement.value = inp;
-				this.base.postLog( 'inputReverted', { toText: inp } );
+				this.base.postLog( 'inputReverted', {
+					...this.curPos1(),
+					toText: inp,
+				});
+				registerLog( 'inputReverted',
+					'Eine ungültige Eingabe wurde zurückgesetzt', {
+						x: 'Spalten-Index der Zelle [1..c]',
+						y: 'Zeilen-Index der Zelle [1..r]',
+						toText: 'Wiederhergestellter Inhalt des Eingabefeldes',
+				});
 				this.base.triggerInputValidationEvent();
+				registerEvent( 'ev_InputValidation_ExtRes', 'Im Eingabefeld wurde eine unerlaubte Eingabe versucht' );
+				registerEvent( 'ev_InputValidation_<pref>', 'Im Eingabefeld wurde eine unerlaubte Eingabe versucht' );
 			}
 		}
 
@@ -487,7 +504,16 @@ export class inputGrid {
 			} else {
 				const newWidth = cellsUsed * this.cell.width;
 				this.inputElement.style.width = newWidth+'px';
-				this.base.postLog( 'inputWidthChanged', { cells: cellsUsed } );
+				this.base.postLog( 'inputWidthChanged', {
+					...this.curPos1(),
+					cells: cellsUsed,
+				});
+				registerLog( 'inputWidthChanged',
+					'Die Breite des Eingabefeldes wurde angepasst', {
+						x: 'Spalten-Index der Zelle [1..c]',
+						y: 'Zeilen-Index der Zelle [1..r]',
+						cells: 'Anzahl der benötigten Rasterzellen',
+				});
 			}
 		}
 
@@ -626,7 +652,12 @@ export class inputGrid {
 		this.inputElement.focus();
 
 		this.cursorPos = cursorPos;
-		this.base.postLog( 'cellSelected', cursorPos );
+		this.base.postLog( 'cellSelected', this.curPos1() );
+		registerLog( 'cellSelected',
+			'Eine Rasterzelle wurde zur Eingabe ausgewählt', {
+				x: 'Spalten-Index der Zelle [1..c]',
+				y: 'Zeilen-Index der Zelle [1..r]',
+		});
 
 		if ( newValue !== null ) {
 			this.evInput();
@@ -663,7 +694,15 @@ export class inputGrid {
 								x: x,
 								y: this.cursorPos.y,
 							} );
-							this.base.postLog( 'cellOverwritten', { x, y:this.cursorPos.y } );
+							this.base.postLog( 'cellOverwritten', {
+								x: x+1,
+								y: this.cursorPos.y+1,
+							});
+							registerLog( 'cellOverwritten',
+								'Eine Rasterzelle wurde durch eine längere Eingabe überschrieben', {
+									x: 'Spalten-Index der überschriebenen Zelle [1..c]',
+									y: 'Zeilen-Index der überschriebenen Zelle [1..r]',
+							});
 						}
 					}
 				}
@@ -675,7 +714,19 @@ export class inputGrid {
 				if ( cell.ul ) {
 					extraLog.ul = 1;
 				}
-				this.base.postLog( 'cellSet', Object.assign( {}, this.cursorPos, { text: inp.value, ...extraLog } ) );
+				this.base.postLog( 'cellSet', {
+					...this.curPos1(),
+					text: inp.value,
+					...extraLog,
+				});
+				registerLog( 'cellSet',
+					'Der Inhalt einer Rasterzelle wurde gesetzt', {
+						x: 'Spalten-Index der Zelle [1..c]',
+						y: 'Zeilen-Index der Zelle [1..r]',
+						text: 'Neuer Inhalt der Zelle',
+						st: "Optional: 'sub' für Übertragseingabe",
+						ul: 'Optional: 1, wenn die Zelle unterstrichen ist',
+				});
 				this.layer.batchDraw();
 			}
 			inp.style.visibility = 'hidden';
@@ -702,7 +753,25 @@ export class inputGrid {
 			data.which = keyEvent.which || keyEvent.keyCode;
 		}
 
-		this.base.postLog( logEvent, data );
+		this.base.postLog( logEvent, {
+			...this.curPos1(),
+			...data
+		});
+		registerLog( 'keyDown',
+			'Eine Taste wurde im Eingabefeld gedrückt', {
+				x: 'Spalten-Index der Zelle [1..c]',
+				y: 'Zeilen-Index der Zelle [1..r]',
+				pos: 'Cursorposition im Eingabefeld, falls vorhanden',
+				key: 'Gedrückte Taste, falls vorhanden',
+				code: 'Code der gedrückten Taste, falls vorhanden',
+				shiftKey: 'Shift-Taste gedrückt, falls zutreffend',
+				altKey: 'Alt-Taste gedrückt, falls zutreffend',
+				ctrlKey: 'Strg-Taste gedrückt, falls zutreffend',
+				metaKey: 'Meta-Taste gedrückt, falls zutreffend',
+				isComposing: 'Eingabezusammensetzung aktiv, falls zutreffend',
+				repeat: 'Taste wird wiederholt, falls zutreffend',
+				which: 'Numerischer Tastencode',
+		});
 	}
 
 	///////////////////////////////////
@@ -710,6 +779,8 @@ export class inputGrid {
 	textClearAll () {
 
 		this.base.postLog( 'textClearAll', {} );
+		registerLog( 'textClearAll',
+			'Alle Eingaben wurden gelöscht' );
 
 		this.inputElement.value='';
 
@@ -751,20 +822,34 @@ export class inputGrid {
 			inp.removeAttribute( 'data-style' );
 		}
 		this.base.postLog( 'modeSet', { mode: 'text' } );
+		registerLog( 'modeSet',
+			'Der Eingabemodus wurde gesetzt', {
+				mode: "Modus: 'text', 'text sub' oder 'none'",
+		});
 	}
 
 	setCarryMode () {
 		const inp = this.inputElement;
 		if ( inp.style.visibility !== 'hidden' ) {
+			this.base.postLog( 'modeSet', { mode: 'text sub' } );
 			this.mode = 'carry';
 			if ( !inp.dataset.style ) {
 				if ( !inp.value.match( this.inputRegExp[1] ) ) {
+					this.base.postLog( 'inputCleared', {
+						...this.curPos1(),
+						toText: inp.value
+					});
+					registerLog( 'inputCleared',
+						'Die Eingabe wurde gelöscht', {
+							x: 'Spalten-Index der Zelle [1..c]',
+							y: 'Zeilen-Index der Zelle [1..r]',
+							toText: 'Gelöschter Text'
+					});
 					inp.value='';
 				}
 				Object.assign( inp.style, this.inputElemStyles[1] );
 				inp.dataset.style = 1;
 			}
-			this.base.postLog( 'modeSet', { mode: 'text sub' } );
 		} else {
 			this.textModeBar.clickOn(0);
 		}
@@ -801,6 +886,18 @@ export class inputGrid {
 			this.layer.batchDraw();
 
 			this.base.postLog( `underline${ del ? 'Removed' : 'Set'}`, { row:y+1, colFrom: x1+1, colTo: x2+1 } );
+			registerLog( 'underlineSet',
+				'Eine Unterstreichung wurde gesetzt', {
+					row: 'Zeilennummer [1..r]',
+					colFrom: 'Erste Spaltennummer [1..c]',
+					colTo: 'Letzte Spaltennummer [1..c]',
+			});
+			registerLog( 'underlineRemoved',
+				'Eine Unterstreichung wurde entfernt', {
+					row: 'Zeilennummer [1..r]',
+					colFrom: 'Erste Spaltennummer [1..c]',
+					colTo: 'Letzte Spaltennummer [1..c]',
+			});
 		}
 
 		// activate textModeBar icon[0], if not "toggleLine"
@@ -1173,6 +1270,8 @@ export class inputGrid_freePaint_InsertButtons_switch extends inputGrid_freePain
 		this.kClickField.on( 'click tap', () => {
 			if ( this.switchModeBar.active === null ) {
 				this.base.fsm.triggerEvent( `EV_ClickWithoutIconBarMode${ this.compEventId }` );
+				registerEvent( 'EV_ClickWithoutIconBarMode<id>',
+					'Das Raster wurde ohne aktiven IconBar-Modus angeklickt; <id> ist die Komponentenkennung einschließlich eines eventuellen Unterstrichs' );
 				// if ( this.FSMVariableName ) {
 				// 	this.base.fsm.triggerEvent( `EV_ClickWithoutIconBarMode_${ this.FSMVariableName }` );
 				// }
@@ -1197,17 +1296,11 @@ export class inputGrid_freePaint_InsertButtons_switch extends inputGrid_freePain
 					this.switchModeBar.clickOn(1);
 					break;
 				}
-/// #if __EDITOR
-				case '__DESCRIBE_CALLBACK_PARAMS__':
-					return [
-						[ 'SetIconBarOff', `Blendet IconBar aus`, '' ],
-						[ 'SetIconBarText', `Setzt IconBar auf Text-Modus`, '' ],
-						[ 'SetIconBarPaint', `Setzt IconBar auf Paint-Modus`, '' ],
-					];
-					break;
-/// #endif
 			}
 		});
+		registerMessage( 'SetIconBarOff', 'Deaktiviert die IconBar-Modi' );
+		registerMessage( 'SetIconBarText', 'Setzt die IconBar auf Text-Modus' );
+		registerMessage( 'SetIconBarPaint', 'Setzt die IconBar auf Mal-Modus' );
 
 		base.decInitCnt();
 	}
@@ -1246,6 +1339,12 @@ export class inputGrid_freePaint_InsertButtons_switch extends inputGrid_freePain
 			event = 'Off';
 		}
 		this.base.fsm.triggerEvent( `EV_IconBarSwitch${ event }${ this.compEventId }` );
+		registerEvent( 'EV_IconBarSwitchText<id>',
+			'Die IconBar wurde auf Text-Modus gesetzt; <id> ist die Komponentenkennung einschließlich eines eventuellen Unterstrichs' );
+		registerEvent( 'EV_IconBarSwitchPaint<id>',
+			'Die IconBar wurde auf Mal-Modus gesetzt; <id> ist die Komponentenkennung einschließlich eines eventuellen Unterstrichs' );
+		registerEvent( 'EV_IconBarSwitchOff<id>',
+			'Die IconBar-Modi wurden deaktiviert; <id> ist die Komponentenkennung einschließlich eines eventuellen Unterstrichs' );
 		// if ( this.FSMVariableName ) {
 		// 	this.base.postVariable( `V_IconBarSwitch_${this.FSMVariableName}`, i>-1 ? i+1 : 0 );
 		// }

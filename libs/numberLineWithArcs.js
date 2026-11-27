@@ -1,4 +1,4 @@
-import { delDefaults, mergeDeep, object_equals, getXofEvent, getYofEvent, setStatePostProc, ignoreEvent } from './common'
+import { delDefaults, mergeDeep, object_equals, getXofEvent, getYofEvent, setStatePostProc, ignoreEvent, round2 } from './common'
 
 import { textFrame } from './textFrame'
 import { numberLine } from './numberLine'
@@ -11,6 +11,47 @@ import { Group } from 'konva/lib/Group'
 export class numberLineWithArcs {
 
 	constructor ( base, opts = {} ) {
+
+		registerChildModule( textFrame, {
+			// Alle textFrame log haben noch extraLog "f"
+			logs: {
+				labelEditStart : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				labelChanged : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				labelChangeCancelled : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				inputRevert : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				inputRevertLen : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				keyDown : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				labelBlur : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+				labelOutsideClick : {
+					id: "ID des Eingabefeldes / Ticks / Bogens",
+					f: "Gibt an, ob Label zu tick oder arc gehört"
+				},
+			},
+		}, {
+			// labeMoved Log gibt es nicht
+			logs: ['labelMoved']
+		} );
 
 		base.incInitCnt();
 
@@ -171,6 +212,7 @@ export class numberLineWithArcs {
 				this.sendChangeState();
 				this.repos_tick = null;
 				this.dontCreateNewArc = this.neverCreateArcs;
+				this.lastHoverLog = null;
 		}
 		}.bind(this))
 
@@ -270,6 +312,7 @@ export class numberLineWithArcs {
 				logObjectId: !( to.labelReadonly || this.readonly ) ? to.logObjectId : null,
 				logRef: () => ({ atValue: to.value }),
 				base: this.base,
+				extraLog: { f: "tick" },
 			});
 
 			if ( this.tickFrameWidth ) {
@@ -311,6 +354,14 @@ export class numberLineWithArcs {
 			to.kHitTick.on( 'mousemove mouseenter', function (ev) {
 				if ( this.repos_tick === null /* && repositioning enabled */ ) {
 					this.initTickMovable( to, ev );
+
+					if ( this.lastHoverLog!=to ) {
+						this.base.postLog( "tickHover", { id: to.logObjectId } );
+						registerLog( "tickHover",
+							"Die Maus ist über einem Tick",
+							{ id: "ID des Ticks" } );
+						this.lastHoverLog = to;
+					}
 				}
 			}.bind(this))
 			to.kHitTick.on( 'mouseleave', function (ev) {
@@ -325,6 +376,12 @@ export class numberLineWithArcs {
 					if ( to.labelObj ) {
 						to.labelObj.listening(true);
 					}
+
+					this.base.postLog( "tickLeave", { id: to.logObjectId } );
+					registerLog( "tickLeave",
+						"Die Maus hat einen Tick verlassen",
+						{ id: "ID des Ticks" } );
+					this.lastHoverLog = null;
 				}
 			}.bind(this))
 		}
@@ -426,6 +483,10 @@ export class numberLineWithArcs {
 			})
 		}
 
+		if ( !( 'logObjectId' in ao ) ) {
+			ao.logObjectId = this.logObjectId++;
+		}
+
 		// arc label
 		if ( ao.label!==null || !ao.labelReadonly ) {
 			let lo = Object.assign( {}, this.defaultArcLabel, this.newArcLabelDefaults );
@@ -438,6 +499,8 @@ export class numberLineWithArcs {
 					ao.label = ao.labelObj.value;	// for get/set State()
 					this.sendChangeState();
 				},
+				logObjectId: ao.logObjectId,
+				extraLog: { f: "arcLabel" }
 			}) );
 		}
 
@@ -456,7 +519,7 @@ export class numberLineWithArcs {
 		if ( !ao.arcReadonly && !ao.readonly && !this.readonly ) {
 
 			// hightlight tick interactivity
-			ao.kArc.on( 'mousemove mouseenter', function () {
+			ao.kArc.on( 'mouseenter', function () {
 				if ( this.repos_tick === null /* && del enabled */ ) {
 					ao.kArc.stroke( this.highlightColor );
 					ao.kArc.opacity( 0.6 );
@@ -469,6 +532,12 @@ export class numberLineWithArcs {
 					}
 					this.arcs_layer.batchDraw();
 					document.body.style.cursor = "delete";
+
+					this.base.postLog( "arcHover", { id: ao.logObjectId } );
+					registerLog( "arcHover",
+						"Die Maus ist über einem Bogen", {
+							id: "ID des Bogens"
+					});
 				}
 			}.bind(this))
 			ao.kArc.on( 'mouseleave', function (ev) {
@@ -487,6 +556,12 @@ export class numberLineWithArcs {
 					}
 					this.arcs_layer.batchDraw();
 					document.body.style.cursor = "default";
+
+					this.base.postLog( "arcLeave", { id: ao.logObjectId } );
+					registerLog( "arcLeave",
+						"Die Maus hat einen Bogen verlassen", {
+							id: "ID des Bogens"
+					});
 				}
 			}.bind(this))
 
@@ -501,9 +576,6 @@ export class numberLineWithArcs {
 
 		}
 
-		if ( !( 'logObjectId' in ao ) ) {
-			ao.logObjectId = this.logObjectId++;
-		}
 		return ao;
 	}
 
@@ -590,23 +662,37 @@ export class numberLineWithArcs {
 					from: a.from,
 					to: a.to
 				});
+				registerLog( 'arcCreated',
+					'Ein Bogen wurde erstellt', {
+						id: 'ID des Bogens',
+						from: 'Anfangswert des Bogens auf dem Zahlenstrahl',
+						to: 'Endwert des Bogens auf dem Zahlenstrahl',
+				});
 				logChanged=1;
 			} else {
 				if ( a.from != this.lastLog.arcs[lastLogIndex].from ) {
 					this.base.postLog( 'arcMoved', {
 						id: a.logObjectId,
-						fromOld: this.lastLog.arcs[lastLogIndex].from,
-						fromNew: a.from
+						fromOld: round2( this.lastLog.arcs[lastLogIndex].from ),
+						fromNew: round2( a.from )
 					});
 					logChanged=1;
 				} else if ( a.to != this.lastLog.arcs[lastLogIndex].to ) {
 					this.base.postLog( 'arcMoved', {
 						id: a.logObjectId,
-						toOld: this.lastLog.arcs[lastLogIndex].to,
-						toNew: a.to
+						toOld: round2( this.lastLog.arcs[lastLogIndex].to ),
+						toNew: round2( a.to )
 					});
 					logChanged=1;
 				}
+				registerLog( 'arcMoved',
+					'Ein Bogen wurde verschoben', {
+						id: 'ID des Bogens',
+						fromOld: 'Bisheriger Anfangswert, falls dieser verschoben wurde',
+						fromNew: 'Neuer Anfangswert, falls dieser verschoben wurde',
+						toOld: 'Bisheriger Endwert, falls dieser verschoben wurde',
+						toNew: 'Neuer Endwert, falls dieser verschoben wurde',
+				});
 			}
 		})
 		if ( this.lastLog.arcs.length != foundInds.length ) {
@@ -614,6 +700,10 @@ export class numberLineWithArcs {
 				if ( !foundInds.includes(ind) ) {
 					this.base.postLog( 'arcDeleted', {
 						id: la.logObjectId
+					});
+					registerLog( 'arcDeleted',
+						'Ein Bogen wurde gelöscht', {
+							id: 'ID des Bogens',
 					});
 					logChanged=1;
 				}
@@ -626,15 +716,26 @@ export class numberLineWithArcs {
 				if ( lastLogIndex==-1 ) {
 					this.base.postLog( "tickCreated", {
 						id: t.logObjectId,
-						atValue: t.value
+						atValue: round2( t.value ),
+					});
+					registerLog( 'tickCreated',
+						'Eine Markierung wurde erstellt', {
+							id: 'ID der Markierung',
+							atValue: 'Wert der Markierung auf dem Zahlenstrahl',
 					});
 					logChanged=1;
 				} else {
 					if ( t.value != this.lastLog.ticks[lastLogIndex].value ) {
 						this.base.postLog( "tickMoved", {
 							id: t.logObjectId,
-							from: this.lastLog.ticks[lastLogIndex].value,
-							to: t.value
+							from: round2( this.lastLog.ticks[lastLogIndex].value ),
+							to: round2( t.value )
+						});
+						registerLog( 'tickMoved',
+							'Eine Markierung wurde verschoben', {
+								id: 'ID der Markierung',
+								from: 'Bisheriger Wert der Markierung',
+								to: 'Neuer Wert der Markierung',
 						});
 						logChanged=1;
 					}
@@ -645,7 +746,14 @@ export class numberLineWithArcs {
 					id: t.logObjectId,
 					labelOld: this.lastLog.ticks[lastLogIndex].label,
 					labelNew: t.labelObj.value,
-					toValue: t.value
+					toValue: round2( t.value ),
+				});
+				registerLog( 'tickLabelChanged',
+					'Die Beschriftung einer Markierung wurde geändert', {
+						id: 'ID der Markierung',
+						labelOld: 'Bisherige Beschriftung',
+						labelNew: 'Neue Beschriftung',
+						toValue: 'Wert der Markierung auf dem Zahlenstrahl',
 				});
 				logChanged=1;
 			}

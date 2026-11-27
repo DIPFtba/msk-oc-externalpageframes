@@ -1,4 +1,4 @@
-import { delDefaults, object_equals, getXofEvent, setStatePostProc, ignoreEvent } from './common'
+import { delDefaults, object_equals, getXofEvent, setStatePostProc, ignoreEvent, round2 } from './common'
 
 import { textFrame } from './textFrame'
 import { numberLine } from './numberLine'
@@ -9,6 +9,8 @@ import { Line } from 'konva/lib/shapes/Line'
 export class numberLineWithAnnotations {
 
 	constructor ( base, opts = {} ) {
+
+		registerChildModule( textFrame, undefined, { logs: ['labelMoved'] } );
 
 		base.incInitCnt();
 
@@ -65,7 +67,12 @@ export class numberLineWithAnnotations {
 
 				this.base.postLog( 'connLineCreated', {
 					id: ao.logObjectId,
-					toValue: this.numberLine.x2val( getXofEvent( stage, ev ) ),
+					toValue: round2( this.numberLine.x2val( getXofEvent( stage, ev ) ) ),
+				});
+				registerLog( 'connLineCreated',
+					'Eine Verbindungslinie wurde erstellt', {
+						id: 'ID des Labelobjekts',
+						toValue: 'Zielwert auf der Zahlenlinie'
 				});
 
 				// now repos!
@@ -97,7 +104,12 @@ export class numberLineWithAnnotations {
 
 				this.base.postLog( 'connLineMoved', {
 					id: tmp.logObjectId,
-					toValue: tmp.toValue
+					toValue: round2( tmp.toValue ),
+				});
+				registerLog( 'connLineMoved',
+					'Eine Verbindungslinie wurde verschoben', {
+						id: 'ID des Labelobjekts',
+						toValue: 'Zielwert auf der Zahlenlinie'
 				});
 
 				tmp.frame.kFrame.stroke( 'black' );
@@ -175,12 +187,12 @@ export class numberLineWithAnnotations {
 					readonly: ao.textReadonly || pReadonly,
 
 					onChange: () => {
-						ao.text = ao.frame.value;	// for get/set State()
-						this.base.postLog( 'labelChanged', {
-							id: ao.logObjectId,
-							labelNew: ao.frame.value,
-							toValue: ao.toValue
-						});
+						// ao.text = ao.frame.value;	// for get/set State()
+						// this.base.postLog( 'labelChanged', {
+						// 	id: ao.logObjectId,
+						// 	labelNew: ao.frame.value,
+						// 	toValue: ao.toValue
+						// });
 						this.base.sendChangeState( this );
 					},
 					logObjectId: !( ao.textReadonly || pReadonly ) ? ao.logObjectId : null,

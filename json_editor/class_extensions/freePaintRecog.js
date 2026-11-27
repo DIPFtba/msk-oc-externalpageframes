@@ -12,15 +12,9 @@ export class freePaintRecogFromSchema extends freePaintMultFromSchema {
 
 		// Einige Logs haben in diesem Modul (durch corr4log()) ein anderes Format
 		// für die p: (Linien)-Daten. Deswegen werden die entsprechenden Logs nicht
-		// aus dem SubModul übernommen und statt dessen hier neu definiert
-		unregisterChildModule( { logs:['line','undoClearAll','undo','redo'] } );
-		registerLog( 'line',
-			'Ein Pinselstrich wurde gezeichnet', {
-				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
-				c: "HTML-Farbcode des Strichs (optional, default 'black')",
-				w: 'Breite des Strichs (optional, default 1)',
-				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
-		});
+		// aus dem SubModul übernommen und statt dessen hier neu definiert/geändert
+		// Da changeChildModule() nur mit Objekten geht, wird undoClearAll gelsöcht und neu definiert
+		unregisterChildModule( { logs:['undoClearAll'] } );
 		registerLog( 'undoClearAll',
 			'Das Löschen aller Linien wurde rückgängig gemacht', [{
 				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
@@ -29,21 +23,11 @@ export class freePaintRecogFromSchema extends freePaintMultFromSchema {
 				a: 'Radierer: sub (optional, default "add")'
 			}, "(Daten der zweiten Linie wie oben als {})" ]
 		);
-		registerLog( 'undo',
-			'Der letzte Pinselstrich wurde rückgängig gemacht', {
-				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
-				c: "HTML-Farbcode des Strichs (optional, default 'black')",
-				w: 'Breite des Strichs (optional, default 1)',
-				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
-		});
-		registerLog( 'redo',
-			'Der letzte rückgängig gemachte Pinselstrich wurde wiederhergestellt', {
-				p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]',
-				c: "HTML-Farbcode des Strichs (optional, default 'black')",
-				w: 'Breite des Strichs (optional, default 1)',
-				a: "Art des Strichs: 'sub' für Radierer (optional, default 'add')",
-		});
-
+		changeChildModule( { logs: {
+			line: { p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]' },
+			undo: { p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]' },
+			redo: { p: 'Koordinaten der Linie [ [x1, y1, Zeit1], ... ]' },
+		}});
 
 		base.regSendInitDone();
 		registerChildModule( baseInits );

@@ -632,15 +632,15 @@ export const addFreeLabelsTo = ( baseClass ) => class freeLabelsExt extends base
 				Object.assign( {}, this.defaultFreeLabelOpts, l, {
 					logObjectId: nr+1,
 					onChange: () => {
-						this.base.postLog( 'labelChanged', {
-							id: nr+1,
-							labelNew: l.textObj.value,
-						});
-						registerLog( 'labelChanged',
-							'Text eines Labels wurde geändert', {
-								id: "Label-ID",
-								labelNew: "Neuer Text",
-						});
+						// this.base.postLog( 'labelChanged', {
+						// 	id: nr+1,
+						// 	labelNew: l.textObj.value,
+						// });
+						// registerLog( 'labelChanged',
+						// 	'Text eines Labels wurde geändert', {
+						// 		id: "Label-ID",
+						// 		labelNew: "Neuer Text",
+						// });
 						this.base.sendChangeState( this );
 					},
 				})

@@ -15,6 +15,8 @@ export class textareaContainer {
 				// width: '300px',
 				// height: '200px',
 			},
+
+			// rootCssClass: "", // Wird ggf. an die outerDiv.textareaInserts gesetzt
 		}
 		mergeDeep( Object.assign( this, defaults ), opts );
 		// base is only used for sendChangeState() and postLog()
@@ -23,6 +25,9 @@ export class textareaContainer {
 		// move div in a div.textareaInserts (->this.outerDiv)
 		this.outerDiv = document.createElement('DIV');
 		this.outerDiv.classList.add( 'textareaInserts' );
+		if ( this.rootCssClass ) {
+			this.outerDiv.classList.add( this.rootCssClass );
+		}
 		this.setStyles( this.outerDiv, this.outerDivStyles );
 
 		this.div = typeof divSelector === 'string' ? document.querySelector( divSelector ) : divSelector;

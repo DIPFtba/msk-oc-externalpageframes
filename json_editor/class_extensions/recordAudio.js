@@ -82,6 +82,8 @@ export class recordAudioFromSchema extends textareaContainer {
 
 			individualDelete: true,
 			deleteAllButton: true,
+
+			rootCssClass: 'recordAudio',
 		};
 		mergeDeep( defaults, opts );
 

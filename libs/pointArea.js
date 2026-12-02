@@ -55,6 +55,7 @@ export class pointArea {
 					cursor: `url(${erasericon}), auto`,
 					on: () => {
 						this.mode='erase';
+						this.base.postLog('modeSet', { mode: 'erase' });
 					},
 				},{
 					src: clearicon,
@@ -184,6 +185,11 @@ export class pointArea {
 					},
 					on: () => {
 						this.mode=idx;
+						this.base.postLog('modeSet', { mode: idx });
+						registerLog('modeSet',
+							'Der Modus wurde auf eine gewählte Farbe oder "erase" gesetzt', {
+								mode: 'idx [1..c] der gewählten Farbe oder "erase"',
+						});
 					},
 				})
 			}
@@ -215,6 +221,10 @@ export class pointArea {
 					this.newRect = { cIdx: this.mode };
 					newRectStart = getPosOfEvent( this.stage, ev );
 					this.base.postLog( 'rectCreated', this.newRect );
+					registerLog( 'rectCreated',
+						'Eine rechteckige Farbmarkierung wurde begonnen', {
+							cIdx: 'Index der gewählten Farbe',
+					});
 
 					ev.cancelBubble = true;
 				}
@@ -241,6 +251,14 @@ export class pointArea {
 					const dim = calcDim( newRectStart, getPosOfEvent( this.stage, ev ) );
 					Object.assign( this.newRect, dim );
 					this.base.postLog( 'rectChanged', this.newRect );
+					registerLog( 'rectChanged',
+						'Eine rechteckige Farbmarkierung wurde während des Ziehens verändert', {
+							cIdx: 'Index der gewählten Farbe',
+							x: 'Linke X-Koordinate auf der Zeichenfläche',
+							y: 'Obere Y-Koordinate auf der Zeichenfläche',
+							w: 'Breite der Markierung',
+							h: 'Höhe der Markierung',
+					});
 
 					const col = this.colors[ this.newRect.cIdx ];
 					kNewRect.setAttrs({
@@ -324,6 +342,10 @@ export class pointArea {
 		if ( changed && !object_equals( colorSums, this.reportedColorSums ) ) {
 			if ( this.reportedColorSums ) {
 				this.base.postLog( 'newColorSums', colorSums );
+				registerLog( 'newColorSums',
+					'Die Anzahl der markierten Punkte pro Farbe wurde aktualisiert', {
+						'1..n': 'Anzahl der markierten Punkte je Farbindex',
+				});
 			}
 			this.reportedColorSums = colorSums;
 		}
@@ -359,6 +381,14 @@ export class pointArea {
 						ev.cancelBubble = true;
 						const del = this.colorRects.splice( idx, 1 );
 						this.base.postLog( 'rectDeleted', del[0] );
+						registerLog( 'rectDeleted',
+							'Eine rechteckige Farbmarkierung wurde gelöscht', {
+								cIdx: 'Index der Farbe',
+								x: 'Linke X-Koordinate auf der Zeichenfläche',
+								y: 'Obere Y-Koordinate auf der Zeichenfläche',
+								w: 'Breite der Markierung',
+								h: 'Höhe der Markierung',
+						});
 
 						this.drawAllDots();
 						this.drawAllRects();
@@ -372,6 +402,10 @@ export class pointArea {
 
 	addNewRect ( dim ) {
 		this.base.postLog( 'rectDrawn', this.newRect );
+		registerLog( 'rectDrawn',
+			'Eine rechteckige Farbmarkierung wurde bestätigt', {
+				cIdx: 'Index der gewählten Farbe',
+		});
 
 		Object.assign( this.newRect, dim );
 		const nr = this.newRect;
@@ -392,6 +426,8 @@ export class pointArea {
 
 	clearAll () {
 		this.base.postLog( 'clearAll' );
+		registerLog( 'clearAll',
+			'Alle rechteckigen Farbmarkierungen wurden gelöscht' );
 
 		this.colorRects = [];
 		this.drawAllDots();

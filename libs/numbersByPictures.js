@@ -274,12 +274,13 @@ export class numbersByPictures {
 
 		if ( !this.readonly ) {
 
+			const shapeAdded = "shapeAdded";
 			// cuboid or rectangle
 			if ( shape=='c' || shape=='r' ) {
 
 				// enough space for new col?
 				if ( this.newColSpace(shape) ) {
-					this.base.postLog( 'shapeAdded', {
+					this.base.postLog( shapeAdded, {
 						id: this.logObjectId,
 						shape,
 					});
@@ -296,7 +297,12 @@ export class numbersByPictures {
 
 			} else {
 
-				this.changeAndRearrangeBarsDots( cnt => cnt[shape]++, 'shapeAdded', shape );
+				this.changeAndRearrangeBarsDots( cnt => cnt[shape]++, shapeAdded, shape );
+				registerLog( shapeAdded,
+					'Ein Element wurde hinzugefügt', {
+						id: 'ID des Zahlenbildes',
+						shape: "Typ des Elements: 'c' (Quader), 'r' (Rechteck), 'b' (Stäbchen) oder 'd' (Punkt)",
+				});
 				scrollTo = "end";
 
 			}
@@ -322,6 +328,17 @@ export class numbersByPictures {
 				found = true;
 			}
 		});
+		if ( !found ) {
+			this.base.postLog( "shapeDeletedNoEffect", {
+				id: this.logObjectId,
+				shape,
+			});
+			registerLog( "shapeDeletedNoEffect",
+				'Löschen angefordert, kein Element zum Löschen gefunden', {
+					id: 'ID des Zahlenbildes',
+					shape: "Typ des Elements: 'c' (Quader), 'r' (Rechteck), 'b' (Stäbchen) oder 'd' (Punkt)",
+			});
+		}
 	}
 
 	delShape ( nr, shape = null ) {
@@ -332,19 +349,25 @@ export class numbersByPictures {
 			// 	this.tooltip.hide();
 			// }
 
+			const shapeDeleted = "shapeDeleted";
 			if ( shape=='b' || shape=='d' ) {
 
 				this.changeAndRearrangeBarsDots( cnt => {
 					if ( cnt[shape]>0 ) {
 						cnt[shape]--
 					}
-				}, "shapeDeleted", shape )
+				}, shapeDeleted, shape )
 
 			} else {
 
-				this.base.postLog('shapeDeleted', {
+				this.base.postLog( shapeDeleted, {
 					id: this.logObjectId,
 					shape: this.data[nr].c>0 ? 'c' : 'r',
+				});
+				registerLog( shapeDeleted,
+					'Ein Element wurde gelöscht', {
+						id: 'ID des Zahlenbildes',
+						shape: "Typ des Elements: 'c' (Quader), 'r' (Rechteck), 'b' (Stäbchen) oder 'd' (Punkt)",
 				});
 				this.data.splice( nr, 1 );
 			}

@@ -133,9 +133,16 @@ export class textareaBase extends textareaContainer {
 		div.addEventListener( 'focus',
 				() => setTimeout( () => this.base.postLog( 'textareaFocus', this.getTextPos() ), 0 ),
 				{ capture: true } );
+		registerLog( 'textareaFocus',
+			'Der Textbereich hat den Fokus erhalten', {
+				textPos: 'Optionale Cursorposition im Textinhalt',
+				class: "Optional: 'frac top' oder 'frac bottom' für die Position in einem Bruch",
+		});
 		div.addEventListener( 'blur',
 				() => this.base.postLog( 'textareaBlur' ),
 				{ capture: true } );
+		registerLog( 'textareaBlur',
+			'Der Textbereich hat den Fokus verloren' );
 
 
 		this.oldValue = "";
@@ -201,6 +208,20 @@ export class textareaBase extends textareaContainer {
 // !!!!! DONT LOG ON CHROME/ANDROID !!!!!
 // !!!!! DONT LOG ON CHROME/ANDROID !!!!!
 			this.base.postLog( 'keyDown', Object.assign( data, this.getTextPos() ) );
+			registerLog( 'keyDown',
+				'Eine Taste wurde im Textbereich gedrückt', {
+					which: 'Numerischer Tastencode',
+					key: 'Gedrückte Taste, falls vorhanden',
+					code: 'Code der gedrückten Taste, falls vorhanden',
+					shiftKey: 'Shift-Taste gedrückt, falls zutreffend',
+					altKey: 'Alt-Taste gedrückt, falls zutreffend',
+					ctrlKey: 'Strg-Taste gedrückt, falls zutreffend',
+					metaKey: 'Meta-Taste gedrückt, falls zutreffend',
+					isComposing: 'Eingabezusammensetzung aktiv, falls zutreffend',
+					repeat: 'Taste wird wiederholt, falls zutreffend',
+					textPos: 'Optionale Cursorposition im Textinhalt',
+					class: "Optional: 'frac top' oder 'frac bottom' für die Position in einem Bruch",
+			});
 		}
 
 		// On ENTER insert <br>, prevent inserting <divs>
@@ -411,7 +432,14 @@ export class textareaBase extends textareaContainer {
 							toText: this.div.innerHTML,
 							extract: this.extract(),
 						} );
+						registerLog( 'inputRevert',
+							'Eine ungültige oder zu lange Eingabe wurde zurückgesetzt', {
+								toText: 'Wiederhergestellter HTML-Inhalt des Textbereichs',
+								extract: 'Wiederhergestellter Inhalt nach den konfigurierten Ersetzungen',
+						});
 						this.base.triggerInputValidationEvent();
+						registerEvent( 'ev_InputValidation_ExtRes', 'Im Textbereich wurde eine unerlaubte Eingabe versucht' );
+						registerEvent( 'ev_InputValidation_<pref>', 'Im Textbereich wurde eine unerlaubte Eingabe versucht' );
 					}
 				} else {
 					saveNewValue = true;
@@ -425,6 +453,10 @@ export class textareaBase extends textareaContainer {
 		if ( saveNewValue || !this.inputRE || this.multiLine ) {
 			this.base.postLog( 'newValue', {
 				extract: this.extract(),
+			});
+			registerLog( 'newValue',
+				'Der Inhalt des Textbereichs wurde geändert', {
+					extract: 'Aktueller Inhalt nach den konfigurierten Ersetzungen',
 			});
 		}
 		if ( this.base ) {
@@ -526,6 +558,14 @@ export class textareaBase extends textareaContainer {
 					extract: this.extract(),
 				};
 				this.base.postLog( 'insertButtonPressed', Object.assign( data, this.getTextPos() ) );
+				registerLog( 'insertButtonPressed',
+					'Ein Einfüge-Button wurde betätigt', {
+						text: 'Eingefügtes HTML einschließlich eventueller Leerzeichen',
+						name: 'Log-Name des Einfüge-Buttons',
+						extract: 'Aktueller Inhalt nach den konfigurierten Ersetzungen',
+						textPos: 'Optionale Cursorposition im Textinhalt nach dem Einfügen',
+						class: "Optional: 'frac top' oder 'frac bottom' für die Position in einem Bruch",
+				});
 			}
 		}
 

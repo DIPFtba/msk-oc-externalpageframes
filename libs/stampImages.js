@@ -84,16 +84,28 @@ export class stampImages {
 					this.layer.batchDraw();
 
 					this.base.postLog( 'objRemoved', {
-						obj: this.kDragObj.stampId,
+						obj: this.kDragObj.stampId+1,
 						id: this.kDragObj.logObjectId,
 					} );
+					registerLog( 'objRemoved',
+						'Ein Stempel wurde entfernt', {
+							obj: 'Index des Stempelmotivs',
+							id: 'ID des Stempelobjekts',
+					});
 
 				} else {
 					this.base.postLog( 'objDropped', {
-						obj: this.kDragObj.stampId,
+						obj: this.kDragObj.stampId+1,
 						id: this.kDragObj.logObjectId,
 						x: this.kDragObj.x(),
 						y: this.kDragObj.y(),
+					});
+					registerLog( 'objDropped',
+						'Ein Stempel wurde an einer Position abgelegt', {
+							obj: 'Index des Stempelmotivs',
+							id: 'ID des Stempelobjekts',
+							x: 'X-Koordinate des Stempels',
+							y: 'Y-Koordinate des Stempels',
 					});
 				}
 				// end drag
@@ -110,7 +122,6 @@ export class stampImages {
 	///////////////////////////////////
 
 	init () {
-
 		if ( this.layer ) {
 			this.layer.destroy();
 		}
@@ -161,6 +172,10 @@ export class stampImages {
 				this.base.postLog( 'clearAll', {
 					id: this.logObjectId,
 				});
+				registerLog( 'clearAll',
+					'Alle Stempel und gezeichneten Linien wurden gelöscht', {
+						id: 'ID des Stempelbereichs',
+				});
 				this.base.sendChangeState( this );
 			}
 		})
@@ -181,23 +196,36 @@ export class stampImages {
 		this.layer.draw();
 	}
 
+	dragStartH ( kDragObj ) {
+		kDragObj.on( 'mousedown touchstart', (ev) => {
+			if ( !this.isPen ) {
+				this.kDragObj = kDragObj;
+				this.dragOffsX = getXofEvent( this.stage, ev ) - kDragObj.x();
+				this.dragOffsY = getYofEvent( this.stage, ev ) - kDragObj.y();
+				this.base.postLog( 'objDragged', {
+					obj: kDragObj.stampId+1,
+					id: kDragObj.logObjectId,
+					x: kDragObj.x(),
+					y: kDragObj.y()
+				});
+				registerLog( 'objDragged',
+					'Ein vorhandener Stempel wurde zum Verschieben ausgewählt', {
+						obj: 'Index des Stempelmotivs',
+						id: 'ID des Stempelobjekts',
+						x: 'X-Koordinate des Stempels',
+						y: 'Y-Koordinate des Stempels',
+				});
+				ev.cancelBubble = true;
+			}
+		});
+	}
+
 	dragIcon ( i, ev ) {
 
 		// create drag Object
 		const kDragObj = this.iconBar.icons[i].kIcon.clone();
 		kDragObj.off();
-		kDragObj.on( 'mousedown touchstart', (ev) => {
-			if ( !this.isPen ) {
-				this.kDragObj = kDragObj;
-				this.base.postLog( 'objDragged', {
-					obj: kDragObj.stampId,
-					id: kDragObj.logObjectId,
-					x: kDragObj.x(),
-					y: kDragObj.y()
-				});
-				ev.cancelBubble = true;
-			}
-		});
+		this.dragStartH( kDragObj );
 		kDragObj.logObjectId = this.logObjectId++;
 		kDragObj.stampId = i;
 		this.dragOffsX = getXofEvent( this.stage, ev ) - kDragObj.x();
@@ -209,8 +237,13 @@ export class stampImages {
 		this.iconBar.deactivate();
 
 		this.base.postLog( 'objDragNew', {
-			obj: i,
+			obj: kDragObj.stampId+1,
 			id: kDragObj.logObjectId
+		});
+		registerLog( 'objDragNew',
+			'Ein neuer Stempel wurde aus der Werkzeugleiste gezogen', {
+				obj: 'Index des Stempelmotivs',
+				id: 'ID des neuen Stempelobjekts',
 		});
 	}
 
@@ -250,8 +283,12 @@ export class stampImages {
 			this.isPainting = 0;
 
 			this.base.postLog( 'line', {
-				id: this.logObjectId,
+				// id: this.logObjectId,
 				points: this.paintLine.points(),
+			});
+			registerLog( 'line',
+				'Eine Linie wurde mit dem Stift gezeichnet', {
+					points: 'Koordinaten der Linie [ x1, y1, x2, y2, ... ]',
 			});
 		}
 	}
@@ -290,7 +327,7 @@ export class stampImages {
 				if ( typeof state.stamps[stampId]==='undefined' ) {
 					state.stamps[stampId] = [];
 				}
-				state.stamps[stampId].push( {
+				state.stamps[stampId].push({
 					x: c.x(),
 					y: c.y(),
 					logObjectId: c.logObjectId,
@@ -311,18 +348,7 @@ export class stampImages {
 				s.forEach( coords => {
 					const kImage = this.iconBar.icons[si].kIcon.clone();
 					kImage.off();
-					kImage.on( 'mousedown touchstart', (ev) => {
-						if ( !this.isPen ) {
-							this.kDragObj = kImage
-							this.base.postLog( 'objDragged', {
-								obj: kImage.stampId,
-								id: kImage.logObjectId,
-								x: kImage.x(),
-								y: kImage.y()
-							});
-							ev.cancelBubble = true;
-						}
-					});
+					this.dragStartH( kImage );
 					kImage.x( coords.x );
 					kImage.y( coords.y );
 					kImage.stampId = si;

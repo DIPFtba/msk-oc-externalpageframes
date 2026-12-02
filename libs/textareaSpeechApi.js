@@ -157,11 +157,17 @@ const speechApi = (baseClass) => class extends baseClass {
 	onSpeechEnd () {
 		if ( this.recording ) {
 			this.base.postLog('SPEECHAPI_BROWSER_REPORTS_END');
+			registerLog( 'SPEECHAPI_BROWSER_REPORTS_END',
+				'Der Browser hat das Ende der Spracherkennung gemeldet' );
 			if ( +Date.now() - this.lastRecogTS > 20*1000 ) {
 				this.base.postLog('SPEECHAPI_STOP_NO_SPEECH');
+				registerLog( 'SPEECHAPI_STOP_NO_SPEECH',
+					'Die Aufnahme wurde nach längerer Zeit ohne Spracherkennung beendet' );
 				this.stopRecord( true );
 			} else {
 				this.base.postLog('SPEECHAPI_RESTART');
+				registerLog( 'SPEECHAPI_RESTART',
+					'Die Spracherkennung wurde nach dem Browser-Ende neu gestartet' );
 				this.speechApi.start( true )
 			}
 		}
@@ -192,6 +198,14 @@ const speechApi = (baseClass) => class extends baseClass {
 		const audioId = this.audioId;
 		reader.onloadend = () => {
 			this.base.postLog( this.recording ? 'MIC_AUDIO' : 'MIC_AUDIO_LAST', { audio: reader.result, audioId } );
+			registerLog( 'MIC_AUDIO', 'Audiodaten einer laufenden Aufnahme wurden ausgelesen', {
+				audio: 'Audiodaten als Data-URL',
+				audioId: 'ID der Aufnahme',
+			});
+			registerLog( 'MIC_AUDIO_LAST', 'Audiodaten nach dem Ende einer Aufnahme wurden ausgelesen', {
+				audio: 'Audiodaten als Data-URL',
+				audioId: 'ID der Aufnahme',
+			});
 		}
 		reader.readAsDataURL(ev.data);
 	}
@@ -259,6 +273,11 @@ const speechApi = (baseClass) => class extends baseClass {
 			}
 			this.div.innerHTML += this.lastRecogText;
 			this.base.postLog( 'SPEECHAPI_TEXT', { text: this.lastRecogText, audioId: this.audioId } );
+			registerLog( 'SPEECHAPI_TEXT',
+				'Erkannter Sprachtext wurde protokolliert', {
+					text: 'Erkannter Text',
+					audioId: 'ID der Aufnahme',
+			});
 			this.ev_input();
 		}
 	}
@@ -358,6 +377,18 @@ const speechApi = (baseClass) => class extends baseClass {
 
 	statLog ( stat, obj={} ) {
 		this.base.postLog( stat, obj );
+		registerLog( 'SPEECHAPI_NOT_AVAILABLE', 'Spracherkennung oder Mikrofon ist nicht verfügbar' );
+		registerLog( 'SPEECHAPI_MUST_ASK', 'Die Erlaubnis für den Mikrofonzugriff muss angefragt werden' );
+		registerLog( 'SPEECHAPI_DISABLED', 'Der Mikrofonzugriff ist deaktiviert' );
+		registerLog( 'SPEECHAPI_READY', 'Die Spracherkennung ist bereit' );
+		registerLog( 'SPEECHAPI_MIC_ALLOWED', 'Der Mikrofonzugriff wurde erlaubt' );
+		registerLog( 'SPEECHAPI_MIC_NOT_ALLOWED', 'Der Mikrofonzugriff wurde nicht erlaubt' );
+		registerLog( 'SPEECHAPI_STARTED', 'Eine Sprachaufnahme wurde gestartet', {
+			audioId: 'ID der Aufnahme',
+		});
+		registerLog( 'SPEECHAPI_STOPPED', 'Eine Sprachaufnahme wurde beendet', {
+			audioId: 'ID der Aufnahme',
+		});
 		this.base.fsm.setFSMVariable( 'SpeechApiStat', stat );
 	}
 
@@ -421,6 +452,8 @@ const speechApi = (baseClass) => class extends baseClass {
 	deleteAll () {
 		if ( this.trashEnabled ) {
 			this.base.postLog('DELETE_ALL_PRESSED');
+			registerLog( 'DELETE_ALL_PRESSED',
+				'Der Textbereich wurde geleert' );
 			this.showReady();
 			this.div.textContent = '';
 			this.ev_input();
@@ -590,16 +623,28 @@ export class textareaSpeechApiRO extends speechApi( textareaContainer ) {
 				words: recogWords.slice( currWord, currWord+foundWords ),
 				next: recogWords[ currWord+foundWords ],
 			});
+			registerLog( 'SPEECHAPI_WORDS_RECOG',
+				'Wörter des Vorlesetextes wurden erkannt', {
+					cnt: 'Anzahl der erkannten Wörter',
+					words: 'Suchmuster der erkannten Wörter',
+					next: 'Suchmuster des nächsten Wortes, falls vorhanden',
+			});
 
 			this.currWord += foundWords;
 			this.setNewMark();
 
 			if ( this.currWord >= this.recogWords.length ) {
 				this.statLog( 'SPEECHAPI_ALL_WORDS' );
+				registerLog( 'SPEECHAPI_ALL_WORDS',
+					'Alle Wörter des Vorlesetextes wurden erkannt' );
 				this.stopRecord();
 			}
 		} else {
 			this.base.postLog( 'SPEECHAPI_NOT_RECOG', { cnt: ++this.notRecogCnt } );
+			registerLog( 'SPEECHAPI_NOT_RECOG',
+				'Das nächste Wort des Vorlesetextes wurde nicht erkannt', {
+					cnt: 'Anzahl aufeinanderfolgender fehlgeschlagener Erkennungen',
+			});
 		}
 	}
 
@@ -672,6 +717,11 @@ export class textareaSpeechApiRec extends speechApi( textareaContainer ) {
 
 	updateRecogText () {
 		this.base.postLog( 'SPEECHAPI_TEXT', { text: this.lastRecogText, audioId: this.audioId } );
+		registerLog( 'SPEECHAPI_TEXT',
+			'Erkannter Sprachtext wurde protokolliert', {
+				text: 'Erkannter Text',
+				audioId: 'ID der Aufnahme',
+		});
 	}
 
 	///////////////////////////////////
@@ -687,6 +737,16 @@ export class textareaSpeechApiRec extends speechApi( textareaContainer ) {
 		let reader = new FileReader();
 		reader.onloadend = () => {
 			this.base.postLog( this.recording ? 'MIC_AUDIO' : 'MIC_AUDIO_LAST', { audio: reader.result, audioId: this.audioId } );
+			registerLog( 'MIC_AUDIO',
+				'Audiodaten einer laufenden Aufnahme wurden ausgelesen', {
+					audio: 'Audiodaten als Data-URL',
+					audioId: 'ID der Aufnahme',
+			});
+			registerLog( 'MIC_AUDIO_LAST',
+				'Audiodaten nach dem Ende einer Aufnahme wurden ausgelesen', {
+					audio: 'Audiodaten als Data-URL',
+					audioId: 'ID der Aufnahme',
+			});
 			if ( !this.recording ) {
 				this.audioList[ this.audioId ] = reader.result;
 				this.base.sendChangeState( this );
@@ -732,6 +792,22 @@ export class textareaSpeechApiRec extends speechApi( textareaContainer ) {
 			pause: (ev) => this.base.postLog( "AUDIO_PLAY_PAUSE", { audioId: ev.target.dataset.audioId } ),
 			seeked: (ev) => this.base.postLog( "AUDIO_PLAY_SEEKED", { audioId: ev.target.dataset.audioId } ),
 		}
+		registerLog( 'AUDIO_PLAY_ENDED',
+			'Die Wiedergabe einer Audioaufnahme ist zu Ende', {
+				audioId: 'ID der Aufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_START',
+			'Die Wiedergabe einer Audioaufnahme wurde gestartet', {
+				audioId: 'ID der Aufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_PAUSE',
+			'Die Wiedergabe einer Audioaufnahme wurde pausiert', {
+				audioId: 'ID der Aufnahme',
+		});
+		registerLog( 'AUDIO_PLAY_SEEKED',
+			'Eine neue Abspielposition wurde gewählt', {
+				audioId: 'ID der Aufnahme',
+		});
 		Array.from( document.querySelectorAll('audio') ).forEach( el => {
 			for ( const key in evs ) {
 				el.removeEventListener( key, evs[key] );
@@ -745,6 +821,8 @@ export class textareaSpeechApiRec extends speechApi( textareaContainer ) {
 	deleteAll () {
 		if ( this.trashEnabled ) {
 			this.base.postLog('DELETE_ALL_PRESSED');
+			registerLog( 'DELETE_ALL_PRESSED',
+				'Alle Audioaufnahmen wurden gelöscht' );
 			this.showReady();
 			this.deleteAudios();
 		}

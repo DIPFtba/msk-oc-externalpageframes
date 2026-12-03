@@ -60,15 +60,23 @@
 					"default": "left",
 					"options": {
 						"grid_columns": 4,
-						"grid_break": true,
 						"enum_titles": [ "Links, senkrecht", "Rechts, senkrecht" ]
+					}
+				},
+				"iconBarY": {
+					"title": "Y-Position Icon Bar",
+					"type": "integer",
+					"default": 10,
+					"options": {
+						"grid_columns": 4,
+						"grid_break": true
 					}
 				},
 				"iconSize": {
 					"title": "Icon-Größe",
 					"type": "integer",
 					"minimum": 1,
-					"default": 40,
+					"default": 30,
 					"options": {
 						"grid_columns": 4
 					}
@@ -77,7 +85,7 @@
 					"title": "Abstand zum Diagramm",
 					"type": "integer",
 					"minimum": 0,
-					"default": 5,
+					"default": 15,
 					"options": {
 						"grid_columns": 4,
 						"grid_break": true,

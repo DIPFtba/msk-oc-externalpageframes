@@ -42,8 +42,8 @@ export class iconBar {
 			sticky: true,	// icon remains active after mouseup/touchend?
 			//disabled: true,	// disable whole bar
 
-			toolTipFontSize: 10,
-			toolTipFill: 'yellow',
+			// toolTipFontSize: 10,
+			// toolTipFill: 'yellow',
 
 			direction: 'v',	// v | h (vertical | horizontal )
 
@@ -53,6 +53,17 @@ export class iconBar {
 			moveLayerToTop: true,
 
 			// initDone: <Promise>,		// will be Promise that fullfilles when init is completed
+
+			tooltipTextCSS:
+				'position:absolute;'+
+				'pointer-events:none;'+
+				'background:rgba(20, 24, 31, 0.92);'+
+				'color:#fff;'+
+				'padding:6px 10px;'+
+				'border-radius:6px;'+
+				'font-size:13px;'+
+				'display:none;'+
+				'z-index:10;'
 		}
 		const defaultIcon = {
 			// extraSpace: 	// no icon, leave extra Space
@@ -60,7 +71,8 @@ export class iconBar {
 			// kCreateFunc: function (x,y,iconBarObj)	// function returns KONVA Object|[KONVA Objects]|Promise|[Promises] on coords x, y OR
 			// src: set image.src OR
 			// text: text to display (object with options for Konva.Text({}))
-			toolTip: null,
+			// toolTip: null,
+			tooltipText: null,
 			cursor: null,		// cursor, when activated
 			cursorOver: null,	// cursor, when "mouseover", e.g. "url(icon.png) 16 16, auto"
 			tooltipImage: null,
@@ -110,6 +122,15 @@ export class iconBar {
 				dontGrayOut: true,
 			});
 			this.kGroup.add( this.kBackground );
+		}
+
+		// tooltipText ?
+		if ( this.icons?.some( i => i.tooltipText )) {
+			const container = stage.container();
+			this.tooltip = document.createElement('div');
+			this.tooltip.style.cssText = this.tooltipTextCSS;
+			container.style.position = 'relative';
+			container.appendChild(this.tooltip);
 		}
 
 		// Icons
@@ -238,6 +259,30 @@ export class iconBar {
 								return;
 							}
 							this.tooltip.hide();
+						});
+					}
+					if ( i.tooltipText ) {
+						kObj.on('mouseenter', (ev) => {
+							if ( ignoreEvent( this.stage, ev ) ) {
+								return;
+							}
+							this.tooltip.textContent = i.tooltipText;
+							this.tooltip.style.display = 'block';
+						});
+						kObj.on('mousemove', (ev) => {
+							if ( ignoreEvent( this.stage, ev ) ) {
+								return;
+							}
+							const pos = this.stage.getPointerPosition();
+							if (!pos) return;
+							this.tooltip.style.left = `${pos.x + 12}px`;
+							this.tooltip.style.top = `${pos.y + 12}px`;
+						});
+						kObj.on('mouseleave', (ev) => {
+							if ( ignoreEvent( this.stage, ev ) ) {
+								return;
+							}
+							this.tooltip.style.display = 'none';
 						});
 					}
 				}
@@ -481,6 +526,7 @@ export class iconBar {
 	}
 
 	activate ( index, ev ) {
+		this.deactivate();
 		const icon = this.icons[index];
 		if ( icon.kFrame ) {
 			icon.kFrame.fill( this.highlightColor );

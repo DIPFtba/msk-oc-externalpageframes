@@ -1,3 +1,5 @@
+import { mergeDeep } from '../../libs/common';
+import { iconBar } from '../../libs/iconBar';
 
 import Konva from 'konva/lib/Core'
 import { Line } from 'konva/lib/shapes/Line'
@@ -6,6 +8,14 @@ import { Circle } from 'konva/lib/shapes/Circle'
 import { Text } from 'konva/lib/shapes/Text'
 
 const num = ( v, def ) => v === undefined || v === null || v === '' ? def : +v;
+
+import icon_ib_pencil from '../../libs/img/ib_pencil.svg';
+import icon_ib_move from '../../libs/img/ib_move.svg';
+import icon_ib_text from '../../libs/img/ib_text.svg';
+import icon_ib_vector_off from '../../libs/img/ib_vector_off.svg';
+import icon_ib_trash from '../../libs/img/ib_trash.svg';
+import icon_ib_undo from '../../libs/img/ib_undo.svg';
+import icon_ib_redo from '../../libs/img/ib_redo.svg';
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -66,9 +76,83 @@ export class vectorsFromSchema {
 
 		base.incInitCnt();
 
+		const iconFramePadding = Math.floor(opts.iconSize / 12);
+		const iconFrameWidth = 1;
+		this.opts = {
+			iconBar: {
+
+				y: num( opts.iconBarY, 10 ),
+				x: 0,
+				width: opts.iconSize - 2*( iconFramePadding + iconFrameWidth ),
+				height: opts.iconSize - 2*( iconFramePadding + iconFrameWidth ),
+				frameWidth: iconFrameWidth,
+				framePadding: iconFramePadding,
+
+				spacing: 0,
+
+				icons: [
+					{
+						src: icon_ib_pencil,
+						tooltipText: 'Vektoren zeichnen',
+						on: this.setMode.bind( this, 'pencil' ),
+						off: this.setMode.bind( this, 'none' ),
+					},
+					{
+						src: icon_ib_move,
+						tooltipText: 'Vektoren verschieben',
+						on: this.setMode.bind( this, 'move' ),
+						off: this.setMode.bind( this, 'none' ),
+					},
+					{
+						src: icon_ib_text,
+						tooltipText: 'Beschriftung hinzufügen',
+						on: this.setMode.bind( this, 'text' ),
+						off: this.setMode.bind( this, 'none' ),
+					},
+					{
+						src: icon_ib_vector_off,
+						tooltipText: 'Einzelne Vektoren löschen',
+						on: this.setMode.bind( this, 'delete' ),
+						off: this.setMode.bind( this, 'none' ),
+					},
+					{
+						extraSpace: Math.floor( opts.iconSize/3 ),
+					},
+					{
+						src: icon_ib_trash,
+						tooltipText: 'Alle Vektoren löschen',
+						on: () => {
+							this.clearAll();
+							this.iconBar.activate(0);
+						},
+					},
+					{
+						extraSpace: Math.floor( opts.iconSize/3 ),
+					},
+					{
+						src: icon_ib_undo,
+						tooltipText: 'Aktion rückgängig',
+						on: () => {
+							this.undo(),
+							this.iconBar.activate(0);
+						},
+					},
+					{
+						src: icon_ib_redo,
+						tooltipText: 'Aktion wiederholen',
+						on: () => {
+							this.redo(),
+							this.iconBar.activate(0);
+						},
+					},
+				],
+			},
+
+			mode: 'none',
+		};
+
 		this.base = base;
 		this.stage = base.stage;
-		this.opts = opts;
 
 		if ( opts.width <= 0 ) {
 			opts.width += base.width;
@@ -76,6 +160,7 @@ export class vectorsFromSchema {
 		if ( opts.height <= 0 ) {
 			opts.height += base.height;
 		}
+		mergeDeep( this.opts, opts );
 
 		// freier Platz: Icon Bar (Größe + Abstand, links oder rechts), links neben und unter dem Diagramm
 		const free = ( v, size ) => v > 0 && v < size ? v : 0;
@@ -99,12 +184,21 @@ export class vectorsFromSchema {
 			this.plotHeight = unit * this.yd;
 		}
 
+		// rechts: Icon Bar direkt hinter dem Diagramm, mit Abstand
+		if ( opts.iconBarPos === 'right' ) {
+			this.opts.iconBar.x = this.xOff + this.plotWidth + ( opts.iconBarSpace ?? 0 );
+		}
+
 		//////////
 
 		this.layer = new Konva.Layer();
 		this.stage.add(this.layer);
 
 		this.initScene();
+
+		if ( this.iconBar ) {
+			this.iconBar.activate(0);
+		}
 
 		base.decInitCnt();
 	}
@@ -145,6 +239,8 @@ export class vectorsFromSchema {
 		}
 
 		this.layer.batchDraw();
+
+		this.iconBar = new iconBar( this.stage, this.opts.iconBar );
 	}
 
 	// Werte der Ticks einer Achse, optional mit abweichendem Bereich
@@ -280,6 +376,60 @@ export class vectorsFromSchema {
 	}
 
 	initInteractivity () {
+	}
+
+	///////////////////////////////////
+
+	setMode ( mode ) {
+		if ( mode!== 'none' && this.opts.readonly ) {
+			return;
+		}
+		this.base.postLog( 'mode', { mode } );
+		registerLog( 'mode',
+			'Ein Modus wurde gewählt', {
+				mode: 'Gewählter Modus none|pencil|move|text|del',
+		});
+	}
+
+	clearAll () {
+		let dialog = document.getElementById( 'clearAllDialog' );
+		if ( !dialog ) {
+			dialog = document.createElement( 'dialog' );
+			dialog.id = 'clearAllDialog';
+			dialog.innerHTML = '<p style="margin:20px">Sollen wirklich alle Vektoren und Beschriftungen gelöscht werden?</p>'+
+				'<div style="display: flex; justify-content: space-evenly;">'+
+					'<button type="button" data-result="yes" style="padding: 0px 10px">Ja</button>'+
+					'<button type="button" data-result="no" style="padding: 0px 10px">Nein</button>'+
+				'</div>';
+			dialog.querySelectorAll( 'button' ).forEach( button => {
+				button.addEventListener( 'click', () => dialog.close( button.dataset.result ) );
+			} );
+			dialog.addEventListener( 'close', () => {
+				dialog.remove();
+				if ( dialog.returnValue !== 'yes' ) {
+					this.base.postLog( 'clearAllCancel', {} );
+					registerLog( 'clearAllCancel', 'Dialog abgebrochen, keine Elemente wurden gelöscht' );
+					return;
+				}
+
+				this.base.postLog( 'clearAll', {} );
+				registerLog( 'clearAll', 'Dialog bestätigt, alle Elemente wurden gelöscht' );
+			} );
+			document.body.append( dialog );
+		}
+		this.base.postLog( 'clearAllDlg', {} );
+		registerLog( 'clearAllDlg', 'Dialog "Alle Elemente löschen?" eingeblendet' );
+		dialog.showModal();
+	}
+
+	undo () {
+		this.base.postLog( 'undo', {} );
+		registerLog( 'undo', 'Die letzte Aktion wurde rückgängig gemacht' );
+	}
+
+	redo () {
+		this.base.postLog( 'redo', {} );
+		registerLog( 'redo', 'Die letzte Aktion wurde wiederhergestellt' );
 	}
 
 	///////////////////////////////////

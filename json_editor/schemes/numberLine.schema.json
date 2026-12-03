@@ -495,7 +495,7 @@
 								"infoText": "Vertikaler Abstand zum Strahl",
 								"grid_columns": 4,
 								"dependencies": {
-									"root.numberLine.type": ["none","ticks"]
+									"root.___numberLine.type": ["none","ticks"]
 								}
 							}
 						},
@@ -507,7 +507,7 @@
 								"infoText": "Vertikaler Abstand zum Strahl",
 								"grid_columns": 4,
 								"dependencies": {
-									"root.numberLine.type": "chain"
+									"root.___numberLine.type": "chain"
 								}
 							}
 						},
@@ -528,7 +528,7 @@
 							"options": {
 								"grid_columns": 4,
 								"dependencies": {
-									"root.numberLine.type": "none"
+									"root.___numberLine.type": "none"
 								}
 							}
 						},
@@ -541,7 +541,7 @@
 								"grid_columns": 4,
 								"grid_break": true,
 								"dependencies": {
-									"root.numberLine.type": "none"
+									"root.___numberLine.type": "none"
 								}
 							}
 						},
@@ -553,7 +553,7 @@
 							"options": {
 								"grid_columns": 4,
 								"dependencies": {
-									"root.numberLine.type": "chain"
+									"root.___numberLine.type": "chain"
 								}
 							}
 						},
@@ -566,7 +566,7 @@
 								"grid_columns": 4,
 								"grid_break": true,
 								"dependencies": {
-									"root.numberLine.type": "chain"
+									"root.___numberLine.type": "chain"
 								}
 							}
 						},

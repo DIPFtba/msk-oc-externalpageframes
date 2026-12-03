@@ -1,0 +1,40 @@
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="282" height="217" viewBox="0 0 282 217">
+	<defs>
+		<marker id="axisArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+			<path d="M0,0 L8,4 L0,8 z" fill="#000000"/>
+		</marker>
+		<marker id="vecArrowA" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+			<path d="M0,0 L10,5 L0,10 z" fill="#d62728"/>
+		</marker>
+		<marker id="vecArrowB" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+			<path d="M0,0 L10,5 L0,10 z" fill="#1f77b4"/>
+		</marker>
+	</defs>
+	<rect x="0" y="0" width="282" height="217" fill="#FFFFFF"/>
+
+	<!-- Achsen, Ursprung bei (30,187) -->
+	<g stroke="#000000" stroke-width="1.5" fill="none">
+		<line x1="30" y1="187" x2="270" y2="187" marker-end="url(#axisArrow)"/>
+		<line x1="30" y1="187" x2="30" y2="12" marker-end="url(#axisArrow)"/>
+	</g>
+
+	<!-- Skalenstriche -->
+	<g stroke="#000000" stroke-width="1">
+		<line x1="70" y1="183" x2="70" y2="191"/>
+		<line x1="110" y1="183" x2="110" y2="191"/>
+		<line x1="150" y1="183" x2="150" y2="191"/>
+		<line x1="190" y1="183" x2="190" y2="191"/>
+		<line x1="230" y1="183" x2="230" y2="191"/>
+		<line x1="26" y1="147" x2="34" y2="147"/>
+		<line x1="26" y1="107" x2="34" y2="107"/>
+		<line x1="26" y1="67" x2="34" y2="67"/>
+		<line x1="26" y1="27" x2="34" y2="27"/>
+	</g>
+
+	<!-- Vektoren -->
+	<g stroke-width="3" fill="none">
+		<line x1="70" y1="127" x2="210" y2="147" stroke="#d62728" marker-end="url(#vecArrowA)"/>
+		<line x1="70" y1="127" x2="150" y2="67" stroke="#1f77b4" marker-end="url(#vecArrowB)"/>
+	</g>
+	<circle cx="70" cy="127" r="3.5" fill="#000000"/>
+</svg>

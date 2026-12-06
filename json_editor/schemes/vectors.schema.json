@@ -91,6 +91,43 @@
 						"grid_break": true,
 						"infoText": "Extra Platz zwischen Icon Bar und Diagramm"
 					}
+				},
+
+				"snap": {
+					"title": "Snap",
+					"type": "boolean",
+					"format": "checkbox",
+					"default": false,
+					"options": {
+						"grid_columns": 4,
+						"grid_break": true,
+						"infoText": "Punkte werden am Raster/Punkten ausgerichtet"
+					}
+				},
+				"snapTo": {
+					"title": "Snap zu Vielfachen von",
+					"type": "number",
+					"minimum": 0,
+					"default": 1,
+					"options": {
+						"grid_columns": 4,
+						"dependencies": {
+							"snap": true
+						}
+					}
+				},
+				"snapDiff": {
+					"title": "Snap Toleranz",
+					"type": "number",
+					"minimum": 0,
+					"default": 0.05,
+					"options": {
+						"grid_columns": 4,
+						"grid_break": true,
+						"dependencies": {
+							"snap": true
+						}
+					}
 				}
 			}
 		},

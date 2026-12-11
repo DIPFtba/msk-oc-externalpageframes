@@ -1,4 +1,6 @@
-import { mergeDeep } from '../../libs/common';
+import { vector } from './vector';
+
+import { mergeDeep, getPosOfEvent } from '../../libs/common';
 import { iconBar } from '../../libs/iconBar';
 
 import Konva from 'konva/lib/Core'
@@ -19,427 +21,146 @@ import icon_ib_redo from '../../libs/img/ib_redo.svg';
 
 //////////////////////////////////////////////////////////////////////////////
 
-const targetPerpLeftFromTo = (from, to, a, c) => {
-	const fx = from.x;
-	const fy = from.y;
-	const dx = to.x - fx;
-	const dy = to.y - fy;
-	const len = Math.sqrt(dx * dx + dy * dy);
-	if (len === 0) {
-		return {
-			x: fx + a * dx,
-			y: fy + a * dy
-		};
-	}
+const samePoint = (a,b) => a?.x === b?.x && a?.y === b?.y;
+const sameVect = (a,b) => samePoint(a?.from, b?.from) && samePoint(a?.to, b?.to);
 
-	const k = c / len;
-	return {
-		x: fx + a * dx + dy * k,
-		y: fy + a * dy - dx * k,
-	};
-}
+const vectDiff = (a,b) => ({
+	x: a.x - b.x,
+	y: a.y - b.y,
+});
 
-const getClampedACFromPoint = (from, to, p) => {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const lenSq = dx * dx + dy * dy;
+async function showDialog(html) {
+	return new Promise((resolve) => {
+		const dialog = document.createElement('dialog');
+		dialog.innerHTML =
+			`<p style="margin-bottom:15px">${html}</p>` +
+			'<div style="display: flex; justify-content: space-evenly;">' +
+				'<button type="button" data-result="yes" style="padding: 0px 10px">Ja</button>' +
+				'<button type="button" data-result="no" style="padding: 0px 10px">Nein</button>' +
+			'</div>';
 
-  // Falls Start- und Endpunkt identisch sind
-  if (lenSq === 0) {
-    return [ 0, 0 ];
-  }
-
-  const px = p.x - from.x;
-  const py = p.y - from.y;
-
-  // 1. a berechnen und auf [0, 1] begrenzen
-  let a = (px * dx + py * dy) / lenSq;
-  if (a < 0) a = 0;
-  else if (a > 1) a = 1;
-
-  // 2. c berechnen (senkrecht links) und auf [-20, 20] begrenzen
-  const len = Math.sqrt(lenSq);
-  let c = (px * dy - py * dx) / len;
-  if (c < -20) c = -20;
-  else if (c > 20) c = 20;
-
-  return [ a, c ];
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-class vector {
-	#from;
-	#to;
-	#layer;
-	#text = '';
-	#textVPos = 0.5;
-	#textDiff = 5;
-
-	#styles = {
-		// normal ist immer default, alle anderen sind nur abweichungen
-		from: {
-			normal: {
-				stroke: 'black',
-				fill: 'black',
-				radius: 5,
-				hitStrokeWidth: 8,
-				// sichtbar/nicht sichtbar wird durch opacity geregelt. visibility=false/true wird bei arrow und to verwendet
-				opacity: 0,
-			},
-			hover: {
-				stroke: 'blue',
-				fill: 'blue',
-				opacity: 1,
-			},
-		},
-		arrow: {
-			normal: {
-				stroke: 'black',
-				fill: 'black',
-				strokeWidth: 1,
-				pointerWidth: 5,
-				pointerLength: 10,
-			},
-			hover: {
-				stroke: 'blue',
-				fill: 'blue',
-			},
-		},
-		to: {
-			normal: {
-				stroke: 'black',
-				fill: 'black',
-				radius: 5,
-				hitStrokeWidth: 8,
-				opacity: 0,
-			},
-			hover: {
-				stroke: 'blue',
-				fill: 'blue',
-				hitStrokeWidth: 8,
-				opacity: 1,
-			},
-		},
-		text: {
-			normal: {
-				fontSize: 20,
-				color: 'black',
-			},
-			hover: {
-				color: 'blue',
-			}
-		},
-		textArrow: {
-			normal: {
-				strokeWidth: 1,
-				pointerWidth: 3,
-				pointerLength: 5,
-				color: 'black',
-			},
-			hover: {
-				color: 'blue',
-			}
-		}
-	};
-	#radius;
-	#styleNameArrow = 'normal';	// um nachträglich kText und kTextArrow anlegen zu können
-	#evHandler = null; 	// um nachträglich kText und kTextArrow anlegen zu können
-
-	#isArrow = false;	// Vektor ist Arrow, sonst nur Punkt
-	#kArrow = null;	// Konva-Vektorpfeil
-	#kFrom = null; 	// Konva-Punkt From
-	#kTo = null; 	// Konva-Punkt To
-
-	#kText = null; 	// Konva-Text, wird nur angelegt, wenn benötigt
-	#kTextArrow = null; 	// Konva-Text-Pfeil, wird nur angelegt, wenn benötigt
-
-	#textHasArrow = false;
-	#arrowPad = 1;
-	#textArrowHeight;
-
-	constructor (layer, from, to, styles={} ) {
-		if ( !layer ) {
-			throw new Error("Vector: Layer is required");
-		}
-		this.#layer = layer;
-		this.#from = from;
-		this.#to = to;
-
-		// styles jeweils mit "normal" mergen
-		Object.keys(styles).forEach(obj => {
-			Object.keys( this.#styles[obj] ).forEach(state => {
-				const st = deepMerge( {}, this.#styles[obj]?.normal );
-				if ( state!=='normal' ) {
-					st = deepMerge( st, this.#styles[obj]?.[state] );
-				}
-				if ( styles[obj]?.[state] ) {
-					st = deepMerge( st, styles[obj]?.[state] );
-				}
-				this.#styles[obj][state] = st;
+		dialog.querySelectorAll('button').forEach((button) => {
+			button.addEventListener('click', () => {
+				dialog.close(button.dataset.result);
 			});
 		});
-		const st = this.#styles.textArrow.normal;
-		this.#textArrowHeight = this.#arrowPad + st.pointerWidth;
-		this.#radius = this.#styles.from.normal.radius;
 
-		this.createKObj();
-		this.blendKs();
-	}
-
-	destroy () {
-		this.#kFrom.destroy();
-		this.#kArrow.destroy();
-		this.#kTo.destroy();
-		this.destroyText();
-	}
-
-	createKObj () {
-		this.#kArrow = new Konva.Arrow({
-			points: [ this.#from.x, this.#from.y, this.#to.x, this.#to.y ],
-			...this.#styles.arrow.normal,
-			visible: false,
+		dialog.addEventListener('close', () => {
+			const cancelled = dialog.returnValue === 'yes';
+			dialog.remove();
+			resolve(cancelled);
 		});
-		this.#layer.add(this.#kArrow);
 
-		this.#kFrom = new Konva.Circle({
-			x: this.#from.x,
-			y: this.#from.y,
-			...this.#styles.from.normal,
-			visible: false,
-		});
-		this.#layer.add(this.#kFrom);
+		document.body.append(dialog);
+		dialog.showModal();
+	});
+}
 
-		this.#kTo = new Konva.Circle({
-			x: this.#to.x,
-			y: this.#to.y,
-			...this.#styles.to.normal,
-			visible: false,
-		});
-		this.#layer.add(this.#kTo);
+
+const stylesObj = {
+	from: {
+		normal: {
+			stroke: 'black',
+			radius: 3,
+			hitStrokeWidth: 8,
+			// sichtbar/nicht sichtbar wird durch opacity geregelt. visibility=false/true wird bei arrow und to verwendet
+			opacity: 0,
+		},
+		hover: {
+			stroke: '#e6c000',
+			opacity: 1,
+		},
+	},
+	arrow: {
+		normal: {
+			stroke: 'black',
+			strokeWidth: 1,
+			pointerWidth: 5,
+			pointerLength: 10,
+			hitStrokeWidth: 10,
+		},
+		hover: {
+			stroke: '#e6c000',
+		},
+	},
+
+	to: {
+		normal: {
+			stroke: 'black',
+			radius: 3,
+			hitStrokeWidth: 8,
+			opacity: 0,
+		},
+		hover: {
+			stroke: '#e6c000',
+			hitStrokeWidth: 8,
+			opacity: 1,
+		},
+	},
+
+	text: {
+		normal: {
+			fontSize: 20,
+			color: 'black',
+		},
+		hover: {
+			color: '#e6c000',
+		}
+	},
+	textArrow: {
+		normal: {
+			strokeWidth: 1,
+			pointerWidth: 3,
+			pointerLength: 5,
+			stroke: 'black',
+		},
+		hover: {
+			stroke: '#e6c000',
+		}
 	}
+};
 
-	blendKs () {
-		const hasFrom = this.#from && this.#from.x !== undefined && this.#from.y !== undefined;
-		const hasTo = this.#to && this.#to.x !== undefined && this.#to.y !== undefined;
-		const toDiffers = hasFrom && hasTo && ( Math.abs(this.#from.x - this.#to.x) > this.#radius || Math.abs(this.#from.y - this.#to.y) > this.#radius );
+// styles kommt aus dem Schema als styles[state][element]
+function stylesSetDefaults(styles = {}) {
+	// normal ist immer default, hover hat nur Abweichungen zu normal,
+	// create, move und delete haben nur abweichungen zu hover
 
-		// War bisher nur Punkt?
-		if ( toDiffers ) {
-			if ( !this.#isArrow ) {
-				this.#kArrow.visible( true );
-				this.#kTo.visible( true );
-				this.#isArrow = true;
+	// styles jeweils mit "normal"/"hover" mergen
+	Object.keys(stylesObj).forEach(element => {
+		[ 'normal', 'hover', 'create', 'move', 'delete' ].forEach(state => {
+			if ( !stylesObj[element][state] && !styles[state]?.[element] ) {
+				return;
 			}
-			const fl = !!this.#text;
-			if ( this.#kText ) {
-				this.#kText.visible( fl );
+			let st = mergeDeep( {}, stylesObj[element]?.normal );
+			if ( state!=="normal" ) {
+				st = mergeDeep( st, stylesObj[element]?.hover || {}, stylesObj[element]?.[state] );
 			}
-			if ( this.#kTextArrow ) {
-				this.#kTextArrow.visible( fl && this.#textHasArrow );
-			}
-			return;
-		}
-
-		// War bisher Arrow, jetzt nicht mehr?
-		if ( this.#isArrow ) {
-			this.#kArrow.visible( false );
-			this.#kTo.visible( false );
-			this.#isArrow = false;
-
-			if ( this.#kText ) {
-				this.#kText.visible( false );
-			}
-			if ( this.#kTextArrow ) {
-				this.#kTextArrow.visible( false );
-			}
-		}
-
-		// Punkt zeichnen?
-		if ( this.#kFrom.visible() != hasFrom ) {
-			this.#kFrom.visible(hasFrom);
-		}
-	}
-
-	getObj (name) {
-		switch ( name ) {
-			case 'from': return this.#kFrom;
-			case 'to': return this.#kTo;
-			case 'arrow': return this.#kArrow;
-			case 'text': return this.#kText;
-			case 'textArrow': return this.#kTextArrow;
-		}
-	}
-
-	setEvCallback ( objName, callback=null ) {
-		this.#evHandler = callback;
-		const objNameSent = objName==='textArrow' ? 'text' : objName;
-		const evCb = ev => callback( ev, objNameSent );
-		const events = 'mouseenter mouseleave mousedown mouseup mousemove click touchstart touchend touchmove tap';
-
-		const obj = this.getObj(objName);
-		if ( obj ) {
-			obj.off();
-			if ( callback ) {
-				obj.on( events, evCb);
-			}
-		}
-	}
-
-	toFront () {
-		this.#kArrow.moveToTop();
-		this.#kFrom.moveToTop();
-		this.#kTo.moveToTop();
-		if ( this.#kText ) {
-			this.#kText.moveToTop();
-		}
-		if ( this.#kTextArrow ) {
-			this.#kTextArrow.moveToTop();
-		}
-	}
-
-	repos () {
-		this.#kFrom.x(this.#from.x);
-		this.#kFrom.y(this.#from.y);
-
-		this.#kArrow.points([ this.#from.x, this.#from.y, this.#to.x, this.#to.y ]);
-
-		this.#kTo.x(this.#to.x);
-		this.#kTo.y(this.#to.y);
-
-		this.blendKs();
-
-		if ( this.#kText ) {
-			this.reposText();
-		}
-	}
-
-	set from ( value ) {
-		this.#from = value;
-		this.repos();
-	}
-	set to ( value ) {
-		this.#to = value;
-		this.repos();
-	}
-
-	get from () {
-		return this.#from;
-	}
-	get to () {
-		return this.#isArrow ? this.#to : this.#from;
-	}
-
-	setStyle ( name, which ) {
-		if ( this.#styles[name]?.[which] ) {
-			this.getObj(name).setAttrs( this.#styles[name][which] );
-
-			if ( name === 'arrow' ) {
-				this.#styleNameArrow = which;
-				if ( this.#kText ) {
-					this.#kText.setAttrs( this.#styles.text?.[which] || {} );
+			if ( styles[state]?.[element] ) {
+				const { opacity100, ...userStyle } = styles[state][element];
+				if ( opacity100 !== undefined ) {
+					userStyle.opacity = opacity100 / 100;
 				}
-				if ( this.#kTextArrow ) {
-					this.#kTextArrow.setAttrs( this.#styles.textArrow?.[which] || {} );
+				if ( userStyle.stroke ) {
+					userStyle.fill = userStyle.stroke;
 				}
+				st = mergeDeep( st, userStyle );
 			}
+			stylesObj[element][state] = st;
+		});
+		if ( !stylesObj[element]?.hover ) {
+			stylesObj[element].hover = stylesObj[element].normal;
 		}
-	}
-
-	///////////////////////////////////
-
-	destroyText () {
-		if ( this.#kText ) {
-			this.#kText.destroy();
-			this.#kText = null;
+		// create/move/delete anlegen als hover, falls keien unterschiede
+		if ( !stylesObj[element]?.create ) {
+			stylesObj[element].create = stylesObj[element].hover;
 		}
-		if ( this.#kTextArrow ) {
-			this.#kTextArrow.destroy();
-			this.#kTextArrow = null;
+		if ( !stylesObj[element]?.move ) {
+			stylesObj[element].move = stylesObj[element].hover;
 		}
-	}
-
-	labelHeight () {
-		if ( this.#text ) {
-			return this.#kText.height() + ( this.#textHasArrow ? this.#textArrowHeight : 0 );
+		if ( !stylesObj[element]?.delete ) {
+			stylesObj[element].delete = stylesObj[element].hover;
 		}
-		return 0;
-	}
-	labelWidth () {
-		return this.#text ? this.#kText.width() : 0;
-	}
-
-	set text ( value ) {
-		this.#text = value;
-		if ( !this.#kText ) {
-			if ( value ) {
-				this.#kText = new Konva.Text({
-					text: this.#text,
-					...this.#styles.text?.[ this.#styleNameArrow ],
-				});
-				this.reposText();
-				this.#layer.add(this.#kText);
-				this.setEvCallback('text', this.#evHandler);
-			}
-		} else {
-			this.#kText.visible(!!value);
-		}
-	}
-	get text () {
-		return this.#text;
-	}
-
-	set textArrow ( value ) {
-		this.#textHasArrow = !!value;
-		if ( !this.#kTextArrow ) {
-			if ( value ) {
-				this.#kTextArrow = new Konva.Arrow({
-					...this.#styles.textArrow?.[ this.#styleNameArrow ],
-				});
-				this.reposText();
-				this.#layer.add(this.#kTextArrow);
-				this.setEvCallback('textArrow', this.#evHandler);
-			}
-		} else {
-			this.#kTextArrow.visible(!!value);
-		}
-	}
-	get textArrow () {
-		return this.#textHasArrow;
-	}
-
-	reposText () {
-		if ( this.#kText ) {
-			const from = this.#from;
-			const to = this.#to;
-			const tpos = targetPerpLeftFromTo( from, to, this.#textVPos, this.#textDiff );
-
-			let ox = ( to.y > from.y ) ? 1 : ( to.y < from.y ) ? 0 : 0.5;
-			let oy = ( to.x > from.x ) ? 1 : ( to.x < from.x ) ? 0 : 0.5;
-			if ( Math.sign(this.#textDiff) < 0 ) {
-				ox = 1 - ox;
-				oy = 1 - oy;
-			}
-			const width = this.#kText.width();
-			const xBeg = tpos.x - ox*width;
-			const height = this.#kText.height();
-			const oyHeight = oy*height;
-			this.#kText.position({
-				x: xBeg,
-				y: tpos.y + oyHeight + ( this.#textHasArrow ? this.#textArrowHeight : 0 ),
-			});
-
-			if ( this.#kTextArrow ) {
-				const y = tpos.y - oyHeight + this.#styles.textArrow?.[ this.#styleNameArrow ]?.pointerWidth/2;
-				this.#kTextArrow.points([ xBeg, y, xBeg+width, y ]);
-			}
-		}
-	}
-
-	set textPos( pos ) {
-		[ this.#textVPos, this.#textDiff ] = getClampedACFromPoint( this.#from, this.#to, pos );
-		this.reposText();
-	}
+	});
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -534,6 +255,10 @@ export class vectorsFromSchema {
 		if ( opts.height <= 0 ) {
 			opts.height += base.height;
 		}
+
+		stylesSetDefaults( opts.styles );
+		delete opts.styles;
+
 		mergeDeep( this.opts, opts );
 
 		// Wenn kein Snap: nichts berechnen
@@ -577,16 +302,22 @@ export class vectorsFromSchema {
 
 		this.initScene();
 
-		new vector( this.layer, {x:1,y:2}, {x:3,y:8} );
-
-		this.allVects = [];
-		this.vectCreating = null;	// Das vector Objekt bei "Creating"
-		this.vectMoving = null;	// Das vector Objekt bei "Moving"
-		this.vectMovingPoint = null;	// Der Punkt from|to des Vektors bei "Moving"-nur-Punkt
+		// const v = new vector( this.layer, {x:this.val2x(1),y:this.val2y(2)}, {x:this.val2x(3),y:this.val2y(8)} );
+		// // const v = new vector( this.layer, {x:this.val2x(2),y:this.val2y(2)}, {x:this.val2x(2),y:this.val2y(8)} );
+		// // const v = new vector( this.layer, {x:this.val2x(3),y:this.val2y(2)}, {x:this.val2x(1),y:this.val2y(8)} );
+		// // const v = new vector( this.layer, {x:this.val2x(3),y:this.val2y(5)}, {x:this.val2x(1),y:this.val2y(5)} );
+		// // const v = new vector( this.layer, {x:this.val2x(3),y:this.val2y(8)}, {x:this.val2x(1),y:this.val2y(2)} );
+		// // const v = new vector( this.layer, {x:this.val2x(2),y:this.val2y(8)}, {x:this.val2x(2),y:this.val2y(2)} );
+		// // const v = new vector( this.layer, {x:this.val2x(1),y:this.val2y(8)}, {x:this.val2x(3),y:this.val2y(2)} );
+		// // const v = new vector( this.layer, {x:this.val2x(1),y:this.val2y(5)}, {x:this.val2x(3),y:this.val2y(5)} );
+		// v.text = 'aector';
+		// v.textArrow = true;
 
 		if ( this.iconBar ) {
 			this.iconBar.activate(0);
 		}
+
+		this.initInteractivity();
 
 		base.decInitCnt();
 	}
@@ -614,18 +345,27 @@ export class vectorsFromSchema {
 		return valxy.x>=this.xfr && valxy.x<=this.xto && valxy.y>=this.yfr && valxy.y<=this.yto ?
 			valxy : null;
 	}
-	snapGrid( val ) {
+	snapGridIs( val ) {
 		const snapTo = this.opts.snapTo;
 		const snapDiff = this.opts.snapDiff;
-		const snap = value => {
-			const nearest = Math.round( value / snapTo ) * snapTo;
-			return Math.abs( value - nearest ) < snapDiff ? nearest : value;
-		};
-		return { x: snap( val.x ), y: snap( val.y ) };
+		const nearestX = Math.round( val.x / snapTo ) * snapTo;
+		const nearestY = Math.round( val.y / snapTo ) * snapTo;
+		const shouldSnap = Math.abs( val.x - nearestX ) < snapDiff && Math.abs( val.y - nearestY ) < snapDiff;
+		return [{
+			x: shouldSnap ? nearestX : val.x,
+			y: shouldSnap ? nearestY : val.y
+		}, shouldSnap ];
+	}
+	snapGridPosIs ( pos ) {
+		const val = this.pos2val( pos );
+		return val!==null ? this.snapGridIs( val ) : [ null, false ];
+	}
+	snapGrid( val ) {
+		return this.snapGridIs( val )[0];
 	}
 	snapGridPos ( pos ) {
 		const val = this.pos2val( pos );
-		return val!==null ? this.snapGrid( val ) : null;
+		return val!==null ? this.snapGridIs( val )[0] : null;
 	}
 
 	initScene () {
@@ -640,6 +380,7 @@ export class vectorsFromSchema {
 			const kText = new Konva.Text({
 				text: zero.text,
 				fontSize: zero.fontSize,
+				fill: zero.color,
 			});
 			const yBelowX = this.opts.yAxis.valFrom < 0;
 			kText.x( this.val2x( 0 ) - ( yBelowX ? zero.dist : 0 ) );
@@ -750,12 +491,13 @@ export class vectorsFromSchema {
 					return;
 				}
 				if ( Math.abs( val ) < 1e-8 ) {
-					zero ??= { text: `${text}`, fontSize, dist: labelDist };
+					zero ??= { text: `${text}`, fontSize, dist: labelDist, color: lbl.color };
 					return;
 				}
 				const kText = new Konva.Text({
 					text: `${text}`,
 					fontSize,
+					fill: lbl.color,
 				});
 				if ( horizontal ) {
 					// unter der Achse, zentriert
@@ -786,6 +528,248 @@ export class vectorsFromSchema {
 	}
 
 	initInteractivity () {
+		if ( this.opts.readonly ) {
+			return;
+		}
+
+		this.allVects = [];
+		this.vectCreating = null;	// Das vector Objekt bei "Creating"
+		this.vectMoving = null;	// Das vector Objekt bei "Moving"
+		this.vectMovingWhat = null;	// Der Punkt from|to des Vektors bei "Moving"-nur-Punkt, sonst arrow
+
+		const evHover = ( ev, vector, what, hoverName='hover' ) => {
+			if ( this.vectCreating || this.vectMoving ) {
+				return 0;
+			}
+			if ( ev.type==='mouseenter' ) {
+				vector.setStyle( what, hoverName );
+				vector.toFront();
+				// log: hover start
+				return 1;
+			}
+			if ( ev.type==='mouseleave' ) {
+				vector.setStyle( what, 'normal' );
+				// log: hover end
+				return 1;
+			}
+			return 0;
+		};
+
+		const handleMoveStart = ( ev, vector, what ) => {
+			if ( ev.type==='mousedown' || ev.type==='touchstart' ) {
+				if ( !this.vectMoving ) {
+					const pos = getPosOfEvent( this.stage, ev );
+					this.vectMoving = vector;
+					this.vectMovingWhat = what;
+					this.vectStartPos = { from: vector.from, to: vector.to };
+					this.mouseStartPos = pos;
+					vector.setStyle( what, 'move' );
+					// log: start moving
+				}
+			}
+		}
+
+		const evPointMove = ( ev, vector, what ) => {
+			if ( this.mode === 'move' ) {
+				if ( evHover( ev, vector, what ) ) {
+					return;
+				}
+				handleMoveStart( ev, vector, what );
+				// ...
+			}
+		};
+		const evArrowMove = ( ev, vector, what ) => {
+			if ( this.mode === 'move' ) {
+				if ( evHover( ev, vector, what ) ) {
+					return;
+				}
+				handleMoveStart( ev, vector, what );
+				// ...
+			}
+		};
+
+		const evLabel = ( ev, vector, what ) => {
+			if ( this.mode === 'text' ) {
+				// Hier die Logik für das Bearbeiten eines Labels einfügen
+				if ( evHover( ev, vector, 'arrow' ) || evHover( ev, vector, 'text' ) ) {
+					return;
+				}
+				// ...
+			}
+		};
+
+		const evArrowDelete = ( ev, vector, what ) => {
+			if ( this.mode === 'delete' ) {
+				if ( evHover( ev, vector, what, 'delete' ) ) {
+					return;
+				}
+				if ( ev.type==='click' || ev.type==='tap' ) {
+					vector.visible = false;
+					// ...
+					return;
+				}
+			}
+		};
+		const evTextDelete = ( ev, vector, what ) => {
+			if ( this.mode === 'delete' ) {
+				if ( evHover( ev, vector, what, 'delete' ) ) {
+					return;
+				}
+				if ( ev.type==='click' || ev.type==='tap' ) {
+					vector.text = '';
+					vector.textArrow = false;
+					// ...
+					return;
+				}
+			}
+		};
+
+		const setAllEvHandler = ( v ) => {
+			const events = 'mouseenter mouseleave mousedown mousemove mouseup touchstart touchmove touchend';
+			v.setEvCallback( 'from', evPointMove, events );
+			v.setEvCallback( 'arrow', evArrowMove, events );
+			v.setEvCallback( 'to', evPointMove, events );
+
+			const events2 = 'mouseenter.l mouseleave.l click.l tap.l';
+			v.setEvCallback( 'arrow', evLabel, events2 );
+			v.setEvCallback( 'text', evLabel, events2 );
+
+			const events3 = 'mouseenter.d mouseleave.d click.d tap.d';
+			v.setEvCallback( 'arrow', evArrowDelete, events3 );
+			v.setEvCallback( 'text', evTextDelete, events3 );
+		};
+
+		this.stage.on( 'mousedown touchstart', ( ev ) => {
+			if ( this.mode === 'pencil' ) {
+				const val = this.snapGridPos( getPosOfEvent( this.stage, ev ) );
+				if ( val ) {
+					const pos = this.val2pos( val );
+					const v = new vector( this.layer, stylesObj, pos );
+					this.vectCreating = v;
+					[ 'from', 'arrow', 'to' ].forEach( name => v.setStyle( name, 'create' ) );
+				}
+			}
+		});
+
+		this.stage.on( 'mousemove touchmove', ( ev ) => {
+			// Create Vector move?
+			if ( this.mode === 'pencil' && this.vectCreating ) {
+				const val = this.snapGridPos( getPosOfEvent( this.stage, ev ) );
+				if ( val ) {
+					const pos = this.val2pos( val );
+					this.vectCreating.to = pos;
+					this.vectCreating.repos();
+				}
+			}
+
+			// Point / Arrow move?
+			const vectMoving = this.vectMoving;
+			if ( this.mode === 'move' && vectMoving ) {
+				const whatSaved = this.vectMovingWhat;
+				const vectStartPos = this.vectStartPos;
+				const pos = getPosOfEvent( this.stage, ev );
+				const diffPos = vectDiff( this.mouseStartPos, pos );
+
+				if ( whatSaved === 'arrow' ) {
+					// Versuche zunächst, den from-Punkt zu snappen
+					const newFromPos = vectDiff( vectStartPos.from, diffPos );
+					let [ snappedFromVal, fromIsSnapped ] = this.snapGridPosIs( newFromPos );
+					let snappedToVal = null, toIsSnapped;
+					let snappedToPos = null, snappedFromPos = null;
+
+					if ( snappedFromVal !== null ) {
+						snappedFromPos = this.val2pos( snappedFromVal );
+						if ( fromIsSnapped ) {
+							// FROM wurde gesnappt: korrigiere TO entsprechend
+							if ( snappedFromPos !== null ) {
+								snappedToPos = vectDiff( vectStartPos.to, vectDiff( vectStartPos.from, snappedFromPos ) );
+								// Ist der neue TO gültig?
+								[ snappedToVal, toIsSnapped ] = this.snapGridPosIs( snappedToPos );
+							}
+						} else {
+							// from-Punkt konnte nicht gesnappt werden, versuche to-Punkt zu bewegen (ggf. snapped)
+							const newToPos = vectDiff( vectStartPos.to, diffPos );
+							[ snappedToVal, toIsSnapped ] = this.snapGridPosIs( newToPos );
+							if ( snappedToVal !== null ) {
+								snappedToPos = this.val2pos( snappedToVal );
+								// Wenn to gesnappt: from neu berechnen
+								if ( snappedToPos !== null ) {
+									snappedFromPos = vectDiff( vectStartPos.from, vectDiff( vectStartPos.to, snappedToPos ) );
+									[ snappedFromVal, fromIsSnapped ] = this.snapGridPosIs( snappedFromPos );
+								}
+							}
+						}
+					}
+					if ( snappedFromVal && snappedToVal ) {
+						vectMoving.pos({ from: snappedFromPos, to: snappedToPos });
+						// log: move arrow erfolgreich, from und to gesetzt
+					} else {
+						// log: move arrow nicht möglich, snappedFromPos oder snappedToPos ungültig
+					}
+
+				} else {
+
+					const newPos = vectDiff( vectStartPos[whatSaved], diffPos );
+					const val = this.snapGridPos( newPos );
+					if ( val !== null ) {
+						const snappedPos = this.val2pos( val );
+						if ( snappedPos !== null ) {
+							vectMoving[whatSaved] = snappedPos;
+							// Log: move point [what] of vector
+						} else {
+							// log: move point [what] of vector nicht möglich
+						}
+					} else {
+						// log: move point [whatSaved] of vector nicht möglich
+					}
+				}
+
+			}
+		});
+
+		this.stage.on( 'mouseup touchend', () => {
+			// End Create?
+			if ( this.mode === 'pencil' && this.vectCreating ) {
+				const v = this.vectCreating;
+				if ( !samePoint( v.to, v.from ) ) {
+					[ 'from', 'arrow', 'to' ].forEach( name => v.setStyle( name, 'normal' ) );
+					setAllEvHandler(v);
+					this.allVects.push( v );
+				} else {
+					v.destroy();
+				}
+				this.vectCreating = null;
+			}
+
+			// End Move Point / Arrow?
+			if ( this.mode=='move' && this.vectMoving ) {
+				this.vectMoving.setStyle( this.vectMovingWhat, 'normal' );
+				// log: Ende moving
+				this.vectMoving = null;
+			}
+		});
+
+		this.stage.on( 'mouseleave', ( ev ) => {
+			if ( this.mode === 'pencil' && this.vectCreating ) {
+				const v = this.vectCreating;
+				v.destroy();
+				// log: Ende creating
+				this.vectCreating = null;
+			}
+
+			if ( this.mode=='move' && this.vectMoving ) {
+				this.vectMoving.setStyle( this.vectMovingWhat, 'normal' );
+				// log: Ende moving
+				this.vectMoving = null;
+			}
+		});
+
+	}
+
+	///////////////////////////////////
+
+	regUndo ( obj ) {
+		this.undoList.push( obj );
 	}
 
 	///////////////////////////////////
@@ -794,42 +778,28 @@ export class vectorsFromSchema {
 		if ( mode!== 'none' && this.opts.readonly ) {
 			return;
 		}
+		this.mode = mode;
+
 		this.base.postLog( 'mode', { mode } );
 		registerLog( 'mode',
 			'Ein Modus wurde gewählt', {
-				mode: 'Gewählter Modus none|pencil|move|text|del',
+				mode: 'Gewählter Modus none|pencil|move|text|delete',
 		});
 	}
 
-	clearAll () {
-		let dialog = document.getElementById( 'clearAllDialog' );
-		if ( !dialog ) {
-			dialog = document.createElement( 'dialog' );
-			dialog.id = 'clearAllDialog';
-			dialog.innerHTML = '<p style="margin:20px">Sollen wirklich alle Vektoren und Beschriftungen gelöscht werden?</p>'+
-				'<div style="display: flex; justify-content: space-evenly;">'+
-					'<button type="button" data-result="yes" style="padding: 0px 10px">Ja</button>'+
-					'<button type="button" data-result="no" style="padding: 0px 10px">Nein</button>'+
-				'</div>';
-			dialog.querySelectorAll( 'button' ).forEach( button => {
-				button.addEventListener( 'click', () => dialog.close( button.dataset.result ) );
-			} );
-			dialog.addEventListener( 'close', () => {
-				dialog.remove();
-				if ( dialog.returnValue !== 'yes' ) {
-					this.base.postLog( 'clearAllCancel', {} );
-					registerLog( 'clearAllCancel', 'Dialog abgebrochen, keine Elemente wurden gelöscht' );
-					return;
-				}
-
-				this.base.postLog( 'clearAll', {} );
-				registerLog( 'clearAll', 'Dialog bestätigt, alle Elemente wurden gelöscht' );
-			} );
-			document.body.append( dialog );
-		}
+	async clearAll () {
 		this.base.postLog( 'clearAllDlg', {} );
 		registerLog( 'clearAllDlg', 'Dialog "Alle Elemente löschen?" eingeblendet' );
-		dialog.showModal();
+		const res = await showDialog('Sollen wirklich alle Vektoren und Beschriftungen gelöscht werden?');
+
+		if ( res ) {
+			this.base.postLog( 'clearAll', {} );
+			registerLog( 'clearAll', 'Dialog bestätigt, alle Elemente wurden gelöscht' );
+			// ...
+		} else {
+			this.base.postLog( 'clearAllCancel', {} );
+			registerLog( 'clearAllCancel', 'Dialog abgebrochen, keine Elemente wurden gelöscht' );
+		}
 	}
 
 	undo () {

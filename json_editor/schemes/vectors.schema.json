@@ -186,7 +186,7 @@
 					"title": "Farbe",
 					"type": "string",
 					"format": "color",
-					"default": "#000000",
+					"default": "#808080",
 					"options": {
 						"grid_columns": 4,
 						"grid_break": true
@@ -370,6 +370,17 @@
 						}
 					},
 					"properties": {
+						"color": {
+							"title": "Farbe",
+							"type": "string",
+							"format": "color",
+							"default": "#808080",
+							"options": {
+								"grid_columns": 4,
+								"grid_break": true
+							}
+						},
+
 						"___type": {
 							"title": "Art",
 							"type": "string",
@@ -552,7 +563,7 @@
 					"title": "Farbe",
 					"type": "string",
 					"format": "color",
-					"default": "#000000",
+					"default": "#808080",
 					"options": {
 						"grid_columns": 4,
 						"grid_break": true
@@ -736,6 +747,17 @@
 						}
 					},
 					"properties": {
+						"color": {
+							"title": "Farbe",
+							"type": "string",
+							"format": "color",
+							"default": "#808080",
+							"options": {
+								"grid_columns": 4,
+								"grid_break": true
+							}
+						},
+
 						"___type": {
 							"title": "Art",
 							"type": "string",
@@ -910,10 +932,1335 @@
 					"title": "Farbe",
 					"type": "string",
 					"format": "color",
-					"default": "#d0d0d0",
+					"default": "#e0e0e0",
 					"options": {
 						"grid_columns": 4,
 						"grid_break": true
+					}
+				}
+			}
+		},
+
+		"styles": {
+			"title": "Vektoren",
+			"type": "object",
+			"format": "grid-strict",
+			"options": {
+				"titleHidden": true,
+				"disable_collapse": true,
+				"disable_edit_json": true,
+				"disable_properties": true
+			},
+			"properties": {
+
+				"normal": {
+					"title": "Normal",
+					"type": "object",
+					"format": "grid-strict",
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true,
+						"disable_collapse": true,
+						"disable_edit_json": true,
+						"disable_properties": true
+					},
+					"properties": {
+						"from": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-from: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#000000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-from: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 0,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-from: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-from: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"arrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Vektor: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#000000",
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"strokeWidth": {
+									"title": "Vektor: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 2,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Vektor: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "Vektor: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "Vektor: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"to": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-to: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#000000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-to: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 0,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-to: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-to: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"text": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"color": {
+									"title": "text: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#000000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"fontSize": {
+									"title": "text: FontSize",
+									"type": "integer",
+									"minimum": 1,
+									"default": 20,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"textArrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "textPfeil: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#000000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"strokeWidth": {
+									"title": "textPfeil: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 1,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "textPfeil: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "textPfeil: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						}
+					}
+				},
+
+				"hover": {
+					"title": "Hover",
+					"type": "object",
+					"format": "grid-strict",
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true,
+						"disable_collapse": true,
+						"disable_edit_json": true,
+						"disable_properties": true
+					},
+					"properties": {
+						"from": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-from: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e6c000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-from: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-from: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-from: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"arrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Vektor: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e6c000",
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"strokeWidth": {
+									"title": "Vektor: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 2,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Vektor: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "Vektor: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "Vektor: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"to": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-to: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e6c000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-to: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-to: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-to: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"text": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"color": {
+									"title": "text: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e6c000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"fontSize": {
+									"title": "text: FontSize",
+									"type": "integer",
+									"minimum": 1,
+									"default": 20,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"textArrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "textPfeil: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e6c000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"strokeWidth": {
+									"title": "textPfeil: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 1,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "textPfeil: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "textPfeil: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						}
+					}
+				},
+
+				"__create": {
+					"title": "Create-Styles abweichend von Hover-Styles definieren",
+					"type": "boolean",
+					"format": "checkbox",
+					"default": false,
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true
+					}
+				},
+				"create": {
+					"title": "Create",
+					"type": "object",
+					"format": "grid-strict",
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true,
+						"disable_collapse": true,
+						"disable_edit_json": true,
+						"disable_properties": true,
+						"dependencies": {
+							"__create": true
+						}
+					},
+					"properties": {
+						"from": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-from: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#0000ff",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-from: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-from: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-from: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"arrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Vektor: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#0000ff",
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"strokeWidth": {
+									"title": "Vektor: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 2,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Vektor: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "Vektor: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "Vektor: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"to": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-to: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#0000ff",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-to: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-to: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-to: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						}
+					}
+				},
+				"___alt_create": {
+					"type": "integer",
+					"default": 0,
+					"options": {
+						"hidden": true,
+						"dependencies": {
+							"__create": false
+						}
+					}
+				},
+
+				"__move": {
+					"title": "Move-Styles abweichend von Hover-Styles definieren",
+					"type": "boolean",
+					"format": "checkbox",
+					"default": false,
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true
+					}
+				},
+				"move": {
+					"title": "Move",
+					"type": "object",
+					"format": "grid-strict",
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true,
+						"disable_collapse": true,
+						"disable_edit_json": true,
+						"disable_properties": true,
+						"dependencies": {
+							"__move": true
+						}
+					},
+					"properties": {
+						"from": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-from: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e67300",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-from: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-from: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-from: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"arrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Vektor: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e67300",
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"strokeWidth": {
+									"title": "Vektor: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 2,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Vektor: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "Vektor: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "Vektor: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"to": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-to: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e67300",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-to: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-to: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-to: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"text": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"color": {
+									"title": "text: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e67300",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"fontSize": {
+									"title": "text: FontSize",
+									"type": "integer",
+									"minimum": 1,
+									"default": 20,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"textArrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "textPfeil: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#e67300",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"strokeWidth": {
+									"title": "textPfeil: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 1,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "textPfeil: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "textPfeil: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						}
+					}
+				},
+				"___alt_move": {
+					"type": "integer",
+					"default": 0,
+					"options": {
+						"hidden": true,
+						"dependencies": {
+							"__move": false
+						}
+					}
+				},
+
+				"__delete": {
+					"title": "Delete-Styles abweichend von Hover-Styles definieren",
+					"type": "boolean",
+					"format": "checkbox",
+					"default": false,
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true
+					}
+				},
+				"delete": {
+					"title": "Delete",
+					"type": "object",
+					"format": "grid-strict",
+					"options": {
+						"grid_columns": 12,
+						"grid_break": true,
+						"disable_collapse": true,
+						"disable_edit_json": true,
+						"disable_properties": true,
+						"dependencies": {
+							"__delete": true
+						}
+					},
+					"properties": {
+						"from": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-from: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#cc0000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-from: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-from: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-from: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"arrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Vektor: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#cc0000",
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"strokeWidth": {
+									"title": "Vektor: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 2,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Vektor: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "Vektor: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 10,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "Vektor: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"to": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "Punkt-to: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#cc0000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"opacity100": {
+									"title": "Punkt-to: Sichtbarkeit",
+									"type": "number",
+									"format": "range",
+									"default": 100,
+									"minimum": 0,
+									"maximum": 100,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"radius": {
+									"title": "Punkt-to: Radius",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"hitStrokeWidth": {
+									"title": "Punkt-to: HitBreite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 8,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"text": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"color": {
+									"title": "text: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#cc0000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"fontSize": {
+									"title": "text: FontSize",
+									"type": "integer",
+									"minimum": 1,
+									"default": 20,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						},
+						"textArrow": {
+							"type": "object",
+							"format": "grid-strict",
+							"options": {
+								"titleHidden": true,
+								"grid_columns": 12,
+								"grid_break": true,
+								"disable_collapse": true,
+								"disable_edit_json": true,
+								"disable_properties": true
+							},
+							"properties": {
+								"stroke": {
+									"title": "textPfeil: Farbe",
+									"type": "string",
+									"format": "color",
+									"default": "#cc0000",
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"strokeWidth": {
+									"title": "textPfeil: Dicke",
+									"type": "integer",
+									"minimum": 0,
+									"default": 1,
+									"options": {
+										"grid_columns": 4,
+										"grid_break": true
+									}
+								},
+								"pointerLength": {
+									"title": "textPfeil: Pfeil Länge",
+									"type": "integer",
+									"minimum": 0,
+									"default": 5,
+									"options": {
+										"grid_columns": 4
+									}
+								},
+								"pointerWidth": {
+									"title": "textPfeil: Pfeil Breite",
+									"type": "integer",
+									"minimum": 0,
+									"default": 3,
+									"options": {
+										"grid_columns": 4
+									}
+								}
+							}
+						}
+					}
+				},
+				"___alt_delete": {
+					"type": "integer",
+					"default": 0,
+					"options": {
+						"hidden": true,
+						"dependencies": {
+							"__delete": false
+						}
 					}
 				}
 			}

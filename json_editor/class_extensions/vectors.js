@@ -3,6 +3,8 @@ import { vector } from './vector';
 import { mergeDeep, getPosOfEvent } from '../../libs/common';
 import { iconBar } from '../../libs/iconBar';
 
+import { vectorTextInput } from '../../libs/vectorTextInput';
+
 import Konva from 'konva/lib/Core'
 import { Line } from 'konva/lib/shapes/Line'
 import { Arrow } from 'konva/lib/shapes/Arrow'
@@ -140,7 +142,7 @@ function stylesSetDefaults(styles = {}) {
 				if ( opacity100 !== undefined ) {
 					userStyle.opacity = opacity100 / 100;
 				}
-				if ( userStyle.stroke ) {
+				if ( userStyle.radius || userStyle.pointerWidth ) {
 					userStyle.fill = userStyle.stroke;
 				}
 				st = mergeDeep( st, userStyle );
@@ -318,6 +320,8 @@ export class vectorsFromSchema {
 		}
 
 		this.initInteractivity();
+
+		this.textInput = new vectorTextInput({ stage: this.stage });
 
 		base.decInitCnt();
 	}
@@ -561,7 +565,7 @@ export class vectorsFromSchema {
 					const pos = getPosOfEvent( this.stage, ev );
 					this.vectMoving = vector;
 					this.vectMovingWhat = what;
-					this.vectStartPos = { from: vector.from, to: vector.to };
+					this.vectStartPos = what==='text' ? vector.textPos : { from: vector.from, to: vector.to };
 					this.mouseStartPos = pos;
 					vector.setStyle( what, 'move' );
 					// log: start moving
@@ -580,6 +584,17 @@ export class vectorsFromSchema {
 		};
 		const evArrowMove = ( ev, vector, what ) => {
 			if ( this.mode === 'move' ) {
+				const ah = evHover( ev, vector, 'arrow' );
+				const th = evHover( ev, vector, 'text' );
+				if ( ah || th ) {
+					return;
+				}
+				handleMoveStart( ev, vector, what );
+				// ...
+			}
+		};
+		const evTextMove = ( ev, vector, what ) => {
+			if ( this.mode === 'move' ) {
 				if ( evHover( ev, vector, what ) ) {
 					return;
 				}
@@ -591,16 +606,31 @@ export class vectorsFromSchema {
 		const evLabel = ( ev, vector, what ) => {
 			if ( this.mode === 'text' ) {
 				// Hier die Logik für das Bearbeiten eines Labels einfügen
-				if ( evHover( ev, vector, 'arrow' ) || evHover( ev, vector, 'text' ) ) {
+				const ah = evHover( ev, vector, 'arrow' );
+				const th = evHover( ev, vector, 'text' );
+				if ( ah || th ) {
 					return;
 				}
-				// ...
+				if ( ev.type==='click' || ev.type==='tap' ) {
+					const pos = {
+						x: (vector.from.x + vector.to.x)/2,
+						y: (vector.from.y + vector.to.y)/2,
+					};
+					this.textInput.open( vector.text, vector.textArrow, pos )
+						.then( ( [ text, textArrow ] ) => {
+							vector.text = text;
+							vector.textArrow = textArrow;
+						});
+				}
+					// ...
 			}
 		};
 
 		const evArrowDelete = ( ev, vector, what ) => {
 			if ( this.mode === 'delete' ) {
-				if ( evHover( ev, vector, what, 'delete' ) ) {
+				const ah = evHover( ev, vector, 'arrow', 'delete' );
+				const th = evHover( ev, vector, 'text', 'delete' );
+				if ( ah || th ) {
 					return;
 				}
 				if ( ev.type==='click' || ev.type==='tap' ) {
@@ -629,6 +659,7 @@ export class vectorsFromSchema {
 			v.setEvCallback( 'from', evPointMove, events );
 			v.setEvCallback( 'arrow', evArrowMove, events );
 			v.setEvCallback( 'to', evPointMove, events );
+			v.setEvCallback( 'text', evTextMove, events );
 
 			const events2 = 'mouseenter.l mouseleave.l click.l tap.l';
 			v.setEvCallback( 'arrow', evLabel, events2 );
@@ -670,7 +701,14 @@ export class vectorsFromSchema {
 				const pos = getPosOfEvent( this.stage, ev );
 				const diffPos = vectDiff( this.mouseStartPos, pos );
 
-				if ( whatSaved === 'arrow' ) {
+				if ( whatSaved === 'text' && this.vectStartPos ) {
+					// text Moving
+					const newPos = vectDiff( vectStartPos, diffPos );
+					vectMoving.textPos = newPos;
+					// log: Text bewegt
+
+				} else if ( whatSaved === 'arrow' ) {
+					// Arrow moving
 					// Versuche zunächst, den from-Punkt zu snappen
 					const newFromPos = vectDiff( vectStartPos.from, diffPos );
 					let [ snappedFromVal, fromIsSnapped ] = this.snapGridPosIs( newFromPos );
@@ -709,6 +747,7 @@ export class vectorsFromSchema {
 
 				} else {
 
+					// Nur Point moving
 					const newPos = vectDiff( vectStartPos[whatSaved], diffPos );
 					const val = this.snapGridPos( newPos );
 					if ( val !== null ) {

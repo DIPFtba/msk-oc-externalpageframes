@@ -326,6 +326,8 @@ export class vector {
 			}
 		} else {
 			this.#kText.visible( !!value && this.#visible );
+			this.#kText.text( value );
+			this.reposText();
 		}
 	}
 	get text () {
@@ -346,6 +348,8 @@ export class vector {
 			}
 		} else {
 			this.#kTextArrow.visible( !!value && this.#visible );
+			this.#textHasArrow = !!value;
+			this.reposText();
 		}
 	}
 	get textArrow () {
@@ -381,21 +385,29 @@ export class vector {
 // 	stroke: 'red',
 // 	strokeWidth: 1,
 // }));
-			this.#kText.position({
+			const textPos = {
 				x: xBeg,
 				y: tpos.y - oyHeight + ( this.#textHasArrow ? this.#textArrowHeight : 0 ),
-			});
+			};
+			this.#kText.position( textPos );
 
 			if ( this.#kTextArrow ) {
 				const st = this.#styles.textArrow?.[ this.#styleNameText ];
 				const y = tpos.y - oyHeight + st?.pointerWidth/2 + this.#arrowPad;
 				this.#kTextArrow.points([ xBeg, y, xBeg+width, y ]);
 			}
+
+			return textPos;
+		} else {
+			return null;
 		}
 	}
 
 	set textPos( pos ) {
 		[ this.#textVPos, this.#textDiff ] = getClampedACFromPoint( this.#from, this.#to, pos );
 		this.reposText();
+	}
+	get textPos() {
+		return this.reposText();
 	}
 }

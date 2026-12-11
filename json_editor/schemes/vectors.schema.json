@@ -1144,7 +1144,7 @@
 								"disable_properties": true
 							},
 							"properties": {
-								"color": {
+								"fill": {
 									"title": "text: Farbe",
 									"type": "string",
 									"format": "color",
@@ -1409,7 +1409,7 @@
 								"disable_properties": true
 							},
 							"properties": {
-								"color": {
+								"fill": {
 									"title": "text: Farbe",
 									"type": "string",
 									"format": "color",
@@ -1892,7 +1892,7 @@
 								"disable_properties": true
 							},
 							"properties": {
-								"color": {
+								"fill": {
 									"title": "text: Farbe",
 									"type": "string",
 									"format": "color",
@@ -2180,7 +2180,7 @@
 								"disable_properties": true
 							},
 							"properties": {
-								"color": {
+								"fill": {
 									"title": "text: Farbe",
 									"type": "string",
 									"format": "color",

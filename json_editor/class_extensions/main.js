@@ -120,6 +120,8 @@ import { stampImagesFromSchema } from './stampImages';
 import { inputInsertsFromSchema } from './inputInserts';
 /// #elif __CLASS == 'textareaInserts'
 import { textareaInsertsFromSchema } from './textareaInserts';
+/// #elif __CLASS == 'vectors'
+import { vectorsFromSchema } from './vectors';
 /// #endif
 
 import { ResolvablePromise } from '../common';
@@ -236,6 +238,8 @@ function initJSON ( json ) {
 		const io = new inputInsertsFromSchema( '#container', cfg, base, addMods );
 /// #elif __CLASS == 'textareaInserts'
 		const io = new textareaInsertsFromSchema( '#container', cfg, base );
+/// #elif __CLASS == 'vectors'
+		const io = new vectorsFromSchema( base, cfg, addMods );
 /// #endif
 
 		addStatusVarDef( io, json );

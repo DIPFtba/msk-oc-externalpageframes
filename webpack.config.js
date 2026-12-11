@@ -325,7 +325,10 @@ module.exports = ( env, argv ) => {
 				target: [ cfg.output.filename.replace( /\.js$/, '.html' ) ],
 				app: {
 					name: 'chrome',
-					arguments: ['--remote-debugging-port=9222'],
+					arguments: [
+						'--remote-debugging-port=9222',
+						'--user-data-dir=C:\\temp\\chrome-debug' // unter Windows z. B. 'C:\\temp\\chrome-debug'
+			],
 				}
 			}
 		}

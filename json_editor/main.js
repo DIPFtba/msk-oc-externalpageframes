@@ -122,6 +122,10 @@ import { inputInsertsFromSchema } from './class_extensions/inputInserts';
 import inputInsertsJSONSchema from './schemes/inputInserts.schema.json';
 import inputInsertsSVG from './svgs/inputInserts.svg';
 
+import { vectorsFromSchema } from './class_extensions/vectors';
+import vectorsJSONSchema from './schemes/vectors.schema.json';
+import vectorsSVG from './svgs/vectors.svg';
+
 //////////////////////////////////////////////////////////////////////////////
 
 let ewkDocs = {};
@@ -447,6 +451,10 @@ function loadSchema( schema, configJson=null ) {
 							return new inputInsertsFromSchema( textContainer.firstChild, cfgData, base, addMods );
 						}
 						break;
+					case 'vectors':
+						initContainer(true);
+						creator = (cfgData) => new vectorsFromSchema( base, cfgData, addMods );
+						break;
 
 					default:
 						throw new Error( `Schema-Typ '${schemaData.___name}' unbekannt!` );
@@ -469,13 +477,13 @@ function loadSchema( schema, configJson=null ) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// /// #if __DEVELOP
+/// #if __DEVELOP
 
-// // for Development: always load one JSON schema
-// loadSchema( pointAreaExtJSONSchema );
-// window.updateEWK = updateEWK;
+// for Development: always load one JSON schema
+setTimeout( () => loadSchema( vectorsJSONSchema ) );
+window.updateEWK = updateEWK;
 
-// /// #else
+/// #else
 
 // load schema Links
 const templs = {
@@ -509,6 +517,7 @@ const templs = {
 	stampImages: [ stampImagesJSONSchema, stampImagesSVG ],
 	textareaInserts: [ textareaInsertsJSONSchema, textareaInsertsSVG ],
 	inputInserts: [ inputInsertsJSONSchema, inputInsertsSVG ],
+	vectors: [ vectorsJSONSchema, vectorsSVG ],
 }
 
 const schSel = document.getElementById('schema_select');
@@ -527,7 +536,7 @@ Object.entries(templs).forEach( ([templ,[schema,svg]]) => {
 	schSel.appendChild( a );
 })
 
-// /// #endif
+/// #endif
 
 //////////////////////////////////////////////////////////////////////////////
 
